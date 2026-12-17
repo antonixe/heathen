@@ -95,3 +95,38 @@ describe('velocity engine', () => {
     expect(currentVelocity).toBeLessThan(200) // 30m window, not the ~5000/min burst
   })
 })
+
+describe('batch flush detection', () => {
+  // steady 100 views/min, then counts frozen for `freeze` minutes, then the held views land at once
+  const frozen = freeze => {
+    const points = []; let views = 1000
+    for (let m = 0; m <= 120; m += 1) { views += 100; points.push({ timestamp: m * minute, viewCount: views }) }
+    for (let m = 121; m < 121 + freeze; m += 1) points.push({ timestamp: m * minute, viewCount: views })
+    views += 100 * (freeze + 1); points.push({ timestamp: (121 + freeze) * minute, viewCount: views })
+    for (let m = 122 + freeze; m < 150 + freeze; m += 1) { views += 100; points.push({ timestamp: m * minute, viewCount: views }) }
+    return points
+  }
+  const flushAt = points => detectBatchFlush(points).map(i => points[i].timestamp / minute)
+
+  it('flags the flush after a freeze of any length', () => {
+    for (const freeze of [10, 29, 30, 45, 90, 240]) expect(flushAt(frozen(freeze))).toEqual([121 + freeze])
+  })
+
+  it('leaves polling gaps and sparse sampling alone when views keep accruing', () => {
+    const points = []; let views = 500000, last = 0
+    for (let m = 0; m <= 26 * 60; m += 1) {
+      const h = m / 60
+      if (h > 10 && h < 12) continue                    // two hours without polling
+      if (h > 15 && h < 16 && m % 5) continue           // an hour polled every 5 minutes
+      views += (400 + Math.round(250 * Math.sin(h / 3))) * (m - last)
+      if (m === 20.5 * 60) views += 60000               // the one real flush
+      points.push({ timestamp: m * minute, viewCount: views }); last = m
+    }
+    expect(flushAt(points)).toEqual([20.5 * 60])
+  })
+
+  it('does not flag a history that never moved', () => {
+    const flat = Array.from({ length: 90 }, (_, i) => ({ timestamp: i * minute, viewCount: 5000 }))
+    expect(detectBatchFlush(flat)).toEqual([])
+  })
+})

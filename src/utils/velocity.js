@@ -69,11 +69,16 @@ export function detectBatchFlush(datapoints, thresholdMultiplier = 5) {
   const points = clean(datapoints), flagged = []
   // one linear pass for every baseline, rather than re-slicing and rescanning the history per sample
   const baselines = new Map(rollingSeries(points, 30).map(row => [row.timestamp, row.velocity]))
+  // The baseline is the window ending where the count last moved, not at the preceding sample.
+  // While YouTube holds a count the samples repeat it, and after 30 frozen minutes a window ending
+  // at the preceding sample reads 0 views/min: the flush that ends the longest holds went unflagged.
+  let moved = 0   // first sample of the run of equal counts that ends at i - 1
   for (let i = 2; i < points.length; i += 1) {
+    if (points[i - 1].viewCount !== points[i - 2].viewCount) moved = i - 1
     const minutes = (points[i].timestamp - points[i - 1].timestamp) / 60000
     if (minutes <= 0) continue
     const spike = (points[i].viewCount - points[i - 1].viewCount) / minutes
-    const baseline = baselines.get(points[i - 1].timestamp)   // window ending at the preceding sample
+    const baseline = baselines.get(points[moved].timestamp)
     if (baseline > 0 && spike > baseline * thresholdMultiplier) flagged.push(i)
   }
   return flagged
