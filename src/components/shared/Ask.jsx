@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 
 // Replaces confirm()/prompt(). Native <dialog> supplies the top layer, backdrop and focus trap;
 // the decision itself rides on explicit submit/click/Escape handlers rather than the dialog's
@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react'
 // onDone receives null when dismissed, true when confirmed, or the trimmed string when `input` is set.
 export default function Ask({ title, body, confirmLabel = 'Confirm', danger, input, onDone }) {
   const dialog = useRef(null), field = useRef(null), settled = useRef(false)
+  const titleId = useId()
   const wantsInput = input !== undefined
 
   useEffect(() => { dialog.current.showModal() }, [])
@@ -20,6 +21,7 @@ export default function Ask({ title, body, confirmLabel = 'Confirm', danger, inp
   return <dialog
     ref={dialog}
     className="ask"
+    aria-labelledby={titleId}
     onKeyDown={event => {
       if (event.key !== 'Escape') return
       event.preventDefault()      // take Escape off the native cancel path so it settles once
@@ -28,7 +30,7 @@ export default function Ask({ title, body, confirmLabel = 'Confirm', danger, inp
     }}
   >
     <form onSubmit={event => { event.preventDefault(); finish(wantsInput ? (field.current?.value ?? '').trim() : true) }}>
-      <h2>{title}</h2>
+      <h2 id={titleId}>{title}</h2>
       {body && <p className="help">{body}</p>}
       {wantsInput && <input ref={field} defaultValue={input} autoFocus />}
       <menu>

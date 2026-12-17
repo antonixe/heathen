@@ -4,17 +4,18 @@ import { db, removeVideo } from '../../db/db.js'
 import { getAllVelocityWindows, getTimeToMilestone } from '../../utils/velocity.js'
 import { getMilestoneProbability } from '../../utils/probability.js'
 import { age, metric } from '../../utils/format.js'
-import AnimatedCount from '../shared/AnimatedCount.jsx'
+import NumberTicker from '../shared/NumberTicker.jsx'
 import Ask from '../shared/Ask.jsx'
 import MiniSparkline from './MiniSparkline.jsx'
 
 
-export default function VideoTile({ video, index, onOpen, onCompare, onVitals }) {
+export default function VideoTile({ video, index, compact = false, onOpen, onCompare, onVitals }) {
   const points = useLiveQuery(() => db.datapoints.where('videoId').equals(video.videoId).sortBy('timestamp'), [video.videoId], [])
   const milestone = useLiveQuery(() => db.milestones.where('videoId').equals(video.videoId).first(), [video.videoId], null)
   const [expanded, setExpanded] = useState(false), [menuOpen, setMenuOpen] = useState(false), [ask, setAsk] = useState(null)
   const [, tick] = useState(0)
   const menuRef = useRef(null)
+  const menuButtonRef = useRef(null)
 
   useEffect(() => { const timer = setInterval(() => tick(value => value + 1), 1000); return () => clearInterval(timer) }, [])
   useEffect(() => {
@@ -22,6 +23,9 @@ export default function VideoTile({ video, index, onOpen, onCompare, onVitals })
     document.addEventListener('pointerdown', close)
     return () => document.removeEventListener('pointerdown', close)
   }, [])
+  useEffect(() => {
+    if (menuOpen) menuRef.current?.querySelector('[role="menuitem"]')?.focus()
+  }, [menuOpen])
 
   const latest = points.at(-1), first = points[0]
   // the 1s tick above only refreshes the countdown text — without this the whole model would be
@@ -49,22 +53,41 @@ export default function VideoTile({ video, index, onOpen, onCompare, onVitals })
   }, [onVitals, video.videoId, milestone, estimate, windows.v30m, probability])
 
   const pause = async () => db.videos.update(video.id, { pollState: state === 'paused' ? 'idle' : 'paused' })
-  const runMenuAction = action => { setMenuOpen(false); action() }
+  const runMenuAction = (action, restoreFocus = false) => {
+    setMenuOpen(false)
+    action()
+    if (restoreFocus) requestAnimationFrame(() => menuButtonRef.current?.focus())
+  }
+  const moveMenuFocus = event => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+    const items = [...menuRef.current.querySelectorAll('[role="menuitem"]')]
+    if (!items.length) return
+    event.preventDefault()
+    const current = items.indexOf(document.activeElement)
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
+      : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
+    items[next].focus()
+  }
+  const closeMenu = event => {
+    if (event.key !== 'Escape') return
+    event.preventDefault(); event.stopPropagation()
+    setMenuOpen(false); menuButtonRef.current?.focus()
+  }
 
-  return <article className={`track-row${expanded ? ' is-expanded' : ''}`} tabIndex="0" data-tile-index={index} onKeyDown={event => {
+  return <article className={`track-row${expanded ? ' is-expanded' : ''}${compact ? ' is-compact' : ''}`} tabIndex="0" data-tile-index={index} onKeyDown={event => {
     if (event.target !== event.currentTarget) return
     if (event.key === 'Enter') onOpen(video)
     if (event.key === ' ') { event.preventDefault(); setExpanded(value => !value) }
   }}>
     <div className="track-main" onClick={event => { if (!event.target.closest('button')) onOpen(video) }}>
-      <div className="status-col"><b className="track-rank" aria-hidden="true">{index + 1}</b><span className={`status-dot ${state}`} title={state} /></div>
+      <div className="status-col"><b className="track-rank" aria-hidden="true">{index + 1}</b><span className={`status-dot ${state}`} role="img" aria-label={`Polling ${state}`} /></div>
       <button className="identity-col" onClick={() => setExpanded(value => !value)} aria-expanded={expanded}>
         <span className="track-title">{video.customLabel || video.title || video.videoId}</span>
         <span className="track-channel">{video.channelName || 'Awaiting metadata'} <i>·</i> <span className="poll-badge">{video.pollInterval || 60}s</span></span>
       </button>
       <div className="spark-col" aria-hidden="true"><MiniSparkline points={points} /></div>
       <button className="count-col" onClick={() => onOpen(video)} aria-label={`Open ${video.customLabel || video.title || video.videoId} details`}>
-        <span className="hero-count">{latest ? <AnimatedCount value={latest.viewCount} /> : '—'}</span>
+        <span className="hero-count">{latest ? <NumberTicker value={latest.viewCount} /> : '—'}</span>
         <span className="count-updated">{latest ? age(latest.timestamp) : video.errorMessage || 'Fetching first sample'}</span>
       </button>
       <div className="stats-col">
@@ -72,14 +95,16 @@ export default function VideoTile({ video, index, onOpen, onCompare, onVitals })
         <span className={`stat-line ${velocityTone}`}><i>30m</i><b>{metric(windows.v30m)}</b></span>
         <span className="stat-line quiet"><i>{milestone ? 'ETA' : 'SES'}</i><b>{milestone ? (milestone.hitAt ? 'HIT' : estimate?.estimatedAt ? `~${new Date(estimate.estimatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '—') : `${sessionGain >= 0 ? '+' : ''}${sessionGain.toLocaleString()}`}</b></span>
       </div>
-      <div className="actions-col" ref={menuRef}><button className="menu-trigger" onClick={() => setMenuOpen(value => !value)} aria-label="Track actions" aria-expanded={menuOpen}><span /><span /><span /></button>{menuOpen && <div className="track-menu">
-        <button onClick={() => runMenuAction(() => onOpen(video))}>View detail</button>
-        <button onClick={() => runMenuAction(() => setAsk('label'))}>Set label</button>
-        <button onClick={() => runMenuAction(() => onOpen(video))}>Add milestone</button>
-        <button onClick={() => runMenuAction(pause)}>{state === 'paused' ? 'Resume' : 'Pause'}</button>
-        <button onClick={() => runMenuAction(() => onCompare(video))}>Compare</button>
-        <button onClick={() => runMenuAction(() => db.videos.update(video.id, { status: 'archived' }))}>Archive</button>
-        <button className="danger-item" onClick={() => runMenuAction(() => setAsk('remove'))}>Remove</button>
+      <div className="actions-col" ref={menuRef}><button ref={menuButtonRef} type="button" className="menu-trigger" onClick={() => setMenuOpen(value => !value)}
+        onKeyDown={event => { if (event.key === 'ArrowDown') { event.preventDefault(); setMenuOpen(true) } }}
+        aria-label="Track actions" aria-haspopup="menu" aria-expanded={menuOpen} aria-controls={`track-menu-${video.id}`}><span /><span /><span /></button>{menuOpen && <div className="track-menu" id={`track-menu-${video.id}`} role="menu" aria-label={`${video.customLabel || video.title || video.videoId} actions`} onKeyDown={event => { moveMenuFocus(event); closeMenu(event) }}>
+        <button role="menuitem" onClick={() => runMenuAction(() => onOpen(video))}>View detail</button>
+        <button role="menuitem" onClick={() => runMenuAction(() => { menuButtonRef.current?.focus(); setAsk('label') })}>Set label</button>
+        <button role="menuitem" onClick={() => runMenuAction(() => onOpen(video, { focus: 'milestone' }))}>Add milestone</button>
+        <button role="menuitem" onClick={() => runMenuAction(pause, true)}>{state === 'paused' ? 'Resume' : 'Pause'}</button>
+        <button role="menuitem" onClick={() => runMenuAction(() => onCompare(video))}>Compare</button>
+        <button role="menuitem" onClick={() => runMenuAction(() => db.videos.update(video.id, { status: 'archived' }))}>Archive</button>
+        <button role="menuitem" className="danger-item" onClick={() => runMenuAction(() => { menuButtonRef.current?.focus(); setAsk('remove') })}>Remove</button>
       </div>}</div>
     </div>
     {milestone && latest && <div className="milestone-progress"><i style={{ width: `${progress * 100}%` }} /><div><span className="milestone-projection">{probability ? <>Proj <b className={probability.projectedAtDeadline >= milestone.targetCount ? '' : 'short'}>{probability.projectedAtDeadline.toLocaleString()}</b> <i>→ {milestone.targetCount.toLocaleString()}</i></> : <i>Target {milestone.targetCount.toLocaleString()}</i>}</span><span>{probability ? `${Math.round(probability.probability * 100)}%` : 'No deadline'}</span><span>ETA {milestone.hitAt ? 'hit' : estimate?.estimatedAt ? `~${new Date(estimate.estimatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '—'}</span></div></div>}

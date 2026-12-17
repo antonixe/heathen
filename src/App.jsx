@@ -9,6 +9,7 @@ import AddVideoModal from './components/AddVideo/AddVideoModal.jsx'
 import SettingsPanel from './components/Settings/SettingsPanel.jsx'
 import TopBar from './components/TopBar/TopBar.jsx'
 import ToastStack from './components/shared/Toast.jsx'
+import CommandPalette from './components/shared/CommandPalette.jsx'
 
 const VideoDetail = lazy(() => import('./components/VideoDetail/VideoDetail.jsx'))
 const Watchlist = lazy(() => import('./components/Watchlist/Watchlist.jsx'))
@@ -20,7 +21,8 @@ export default function App() {
   const videos = useLiveQuery(() => db.videos.orderBy('addedAt').reverse().toArray(), [], [])
   const settings = useLiveQuery(() => getAllSettings(), [], DEFAULT_SETTINGS)
   const [view, setView] = useState(null), [addOpen, setAddOpen] = useState(false), [settingsOpen, setSettingsOpen] = useState(false)
-  const [watchOpen, setWatchOpen] = useState(false), [compareVideo, setCompareVideo] = useState(null), [toasts, setToasts] = useState([])
+  const [detailFocus, setDetailFocus] = useState(null)
+  const [watchOpen, setWatchOpen] = useState(false), [compareVideo, setCompareVideo] = useState(null), [paletteOpen, setPaletteOpen] = useState(false), [toasts, setToasts] = useState([])
   const toast = useCallback((title, body, tone) => {
     const id = crypto.randomUUID()
     setToasts(items => [...items.slice(-2), { id, title, body, tone }])
@@ -63,26 +65,37 @@ export default function App() {
 
   const handlers = useMemo(() => ({
     a: () => setAddOpen(true), s: () => setSettingsOpen(true), w: () => setWatchOpen(true), c: () => setCompareVideo({}),
-    r: refresh, p: () => setSetting('pollingPaused', !settings.pollingPaused), escape: view ? () => setView(null) : closeLayers,
-  }), [settings.pollingPaused, closeLayers, view, refresh])
+    r: refresh, p: () => setSetting('pollingPaused', !settings.pollingPaused),
+    escape: paletteOpen ? () => setPaletteOpen(false) : view ? () => setView(null) : closeLayers,
+    command: () => { if (!view) setPaletteOpen(value => !value) },
+  }), [settings.pollingPaused, closeLayers, view, refresh, paletteOpen])
   useKeyboard(handlers)
-  const openDetail = video => { closeLayers(); setView(video) }
+  const commandItems = useMemo(() => [
+    { id: 'track', label: 'Track YouTube videos', group: 'Actions', shortcut: 'A', keywords: 'add video link release', onSelect: () => setAddOpen(true) },
+    ...(canRefresh ? [{ id: 'refresh', label: 'Refresh active tracks', group: 'Actions', shortcut: 'R', keywords: 'poll update fetch', onSelect: refresh }] : []),
+    { id: 'pause', label: settings.pollingPaused ? 'Resume polling' : 'Pause polling', group: 'Actions', shortcut: 'P', keywords: 'worker schedule stop', onSelect: () => setSetting('pollingPaused', !settings.pollingPaused) },
+    { id: 'compare', label: 'Compare releases', group: 'Actions', shortcut: 'C', keywords: 'chart momentum', onSelect: () => setCompareVideo({}) },
+    { id: 'watchlist', label: 'Open watchlist', group: 'Navigation', shortcut: 'W', keywords: 'library archive', onSelect: () => setWatchOpen(true) },
+    { id: 'settings', label: 'Open settings', group: 'Navigation', shortcut: 'S', keywords: 'configuration api key', onSelect: () => setSettingsOpen(true) },
+  ], [refresh, settings.pollingPaused, canRefresh])
+  const openDetail = (video, options = {}) => { closeLayers(); setDetailFocus(options.focus || null); setView(video) }
   if (view) {
     const current = videos.find(video => video.id === view.id) || view
-    return <><Suspense fallback={loading}><VideoDetail video={current} onClose={() => setView(null)} /></Suspense><ToastStack toasts={toasts} dismiss={id => setToasts(items => items.filter(item => item.id !== id))} /></>
+    return <><Suspense fallback={loading}><VideoDetail video={current} initialFocus={detailFocus} onClose={() => { setView(null); setDetailFocus(null) }} /></Suspense><ToastStack toasts={toasts} dismiss={id => setToasts(items => items.filter(item => item.id !== id))} /></>
   }
   return <div className="app-shell">
     <TopBar roster={roster} paused={settings.pollingPaused} live={Boolean(settings.apiKey)}
       onAdd={() => setAddOpen(true)} onRefresh={refresh} canRefresh={canRefresh}
       onWatchlist={() => setWatchOpen(true)} onSettings={() => setSettingsOpen(true)} />
-    <button className="mobile-track-fab" onClick={() => setAddOpen(true)} aria-label="Track a video">+</button>
-    {!settings.apiKey && <div className="system-banner"><span>API KEY MISSING</span><p>Polling is stopped until a YouTube Data API key is saved.</p><button onClick={() => setSettingsOpen(true)}>Open settings</button></div>}
-    {settings.pollingPaused && <div className="system-banner paused"><span>POLLING PAUSED</span><p>All worker timers are stopped.</p><button onClick={() => setSetting('pollingPaused', false)}>Resume</button></div>}
+    <div className="dashboard-shortcut"><span>ANALYST WORKSPACE</span><button type="button" className="palette-trigger" onClick={() => setPaletteOpen(true)} aria-haspopup="dialog"><span>Search actions</span><kbd>CTRL/CMD K</kbd></button></div>
+    {!settings.apiKey && <div className="system-banner" role="status"><span>API KEY MISSING</span><p>Polling is stopped until a YouTube Data API key is saved.</p><button onClick={() => setSettingsOpen(true)}>Open settings</button></div>}
+    {settings.pollingPaused && <div className="system-banner paused" role="status"><span>POLLING PAUSED</span><p>All worker timers are stopped.</p><button onClick={() => setSetting('pollingPaused', false)}>Resume</button></div>}
     <Dashboard videos={active} vitals={vitals} onVitals={reportVitals} onAdd={() => setAddOpen(true)} onOpen={openDetail} onCompare={setCompareVideo} />
     {addOpen && <AddVideoModal apiKey={settings.apiKey} defaultInterval={settings.defaultPollInterval} videos={videos} onClose={() => setAddOpen(false)} onSettings={() => { setAddOpen(false); setSettingsOpen(true) }} onToast={toast} />}
     {settingsOpen && <SettingsPanel settings={settings} onClose={() => setSettingsOpen(false)} onToast={toast} />}
     {watchOpen && <Suspense fallback={loading}><Watchlist videos={videos} onClose={() => setWatchOpen(false)} onOpen={openDetail} /></Suspense>}
     {compareVideo !== null && <Suspense fallback={loading}><CompareView videos={videos} initial={compareVideo?.videoId ? compareVideo : null} onClose={() => setCompareVideo(null)} /></Suspense>}
+    <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} items={commandItems} />
     <ToastStack toasts={toasts} dismiss={id => setToasts(items => items.filter(item => item.id !== id))} />
   </div>
 }

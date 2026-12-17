@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, POLL_INTERVALS } from '../../db/db.js'
 import { downloadFile, videoToCsv } from '../../utils/export.js'
@@ -25,13 +25,16 @@ import HeatmapGrid from './HeatmapGrid.jsx'
 import MilestonePanel from './MilestonePanel.jsx'
 import NotesLog from './NotesLog.jsx'
 import SessionLog from './SessionLog.jsx'
+import { useModalBehavior } from '../../hooks/useModalBehavior.js'
 
-export default function VideoDetail({ video, onClose }) {
+export default function VideoDetail({ video, initialFocus, onClose }) {
+  const dialogRef = useRef(null)
   const points = useLiveQuery(() => db.datapoints.where('videoId').equals(video.videoId).sortBy('timestamp'), [video.videoId], [])
   const notes = useLiveQuery(() => db.notes.where('videoId').equals(video.videoId).sortBy('timestamp'), [video.videoId], [])
   const milestones = useLiveQuery(() => db.milestones.where('videoId').equals(video.videoId).sortBy('createdAt'), [video.videoId], [])
   const [moreOpen, setMoreOpen] = useState(false)
   const paused = video.pollState === 'paused'
+  useModalBehavior(dialogRef, onClose)
 
   const windows = useMemo(() => getAllVelocityWindows(points), [points])
   const latest = points.at(-1), first = points[0]
@@ -52,7 +55,7 @@ export default function VideoDetail({ video, onClose }) {
     }
   }, [points, windows.v30m, first])
 
-  return <div className="detail-page" role="dialog" aria-modal="true" aria-label={`${video.customLabel || video.title} detail`}>
+  return <div ref={dialogRef} className="detail-page" role="dialog" aria-modal="true" aria-label={`${video.customLabel || video.title} detail`} tabIndex="-1">
     <header className="detail-top">
       <div className="detail-heading">
         <button className="detail-back" onClick={onClose} aria-label="Back to dashboard">←</button>
@@ -104,7 +107,7 @@ export default function VideoDetail({ video, onClose }) {
 
     <div className="detail-layout">
       <aside className="detail-sidebar">
-        <MilestonePanel videoId={video.videoId} points={points} milestones={milestones} />
+        <MilestonePanel videoId={video.videoId} points={points} milestones={milestones} focusAdd={initialFocus === 'milestone'} />
         <NotesLog videoId={video.videoId} notes={notes} />
         <SessionLog video={video} points={points} notes={notes} />
         {/* configuration last: you open a track to read it far more often than to re-tag it */}

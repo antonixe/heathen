@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { useModalBehavior } from '../../hooks/useModalBehavior.js'
 import { db, addObservation, POLL_INTERVALS } from '../../db/db.js'
 import { fetchYouTubeVideo, parseVideoLines } from '../../utils/youtube.js'
 import { incrementQuota } from '../../hooks/useQuota.js'
@@ -8,6 +9,7 @@ const MARK = { new: '✓', tracked: '✓', duplicate: '–', invalid: '×' }
 const NOTE = { tracked: 'already tracked', duplicate: 'duplicate', invalid: 'not a YouTube link' }
 
 export default function AddVideoModal({ apiKey, defaultInterval, videos, onClose, onSettings, onToast }) {
+  const dialogRef = useRef(null)
   const [text, setText] = useState(''), [label, setLabel] = useState(''), [tags, setTags] = useState('')
   const [interval, setIntervalValue] = useState(defaultInterval || 60), [busy, setBusy] = useState(false)
 
@@ -27,6 +29,7 @@ export default function AddVideoModal({ apiKey, defaultInterval, videos, onClose
   }, [parsed, tracked])
   const queued = rows.filter(row => row.state === 'new' || row.state === 'tracked')
   const skipped = rows.length - queued.length
+  useModalBehavior(dialogRef, onClose)
 
   const submit = async event => {
     event.preventDefault()
@@ -47,9 +50,9 @@ export default function AddVideoModal({ apiKey, defaultInterval, videos, onClose
     if (results.length > failures.length) { onToast('Tracking started', `${results.length - failures.length} track${results.length - failures.length === 1 ? '' : 's'} added.`); onClose() }
   }
 
-  return <div className="overlay" onMouseDown={event => event.target === event.currentTarget && onClose()}>
-    <form className="modal add-modal" onSubmit={submit}>
-      <header><div><span className="eyebrow">NEW TRACKS</span><h2>Track YouTube videos</h2></div><button type="button" className="plain close" onClick={onClose}>ESC</button></header>
+  return <div className="overlay" role="presentation" onMouseDown={event => event.target === event.currentTarget && onClose()}>
+    <form ref={dialogRef} className="modal add-modal" role="dialog" aria-modal="true" aria-labelledby="add-video-title" tabIndex="-1" onSubmit={submit}>
+      <header><div><span className="eyebrow">NEW TRACKS</span><h2 id="add-video-title">Track YouTube videos</h2></div><button type="button" className="plain close" onClick={onClose} aria-label="Close track video dialog">ESC</button></header>
 
       <label>URL OR VIDEO ID, ONE PER LINE (MAX {LIMIT})<textarea autoFocus rows="7" value={text} onChange={event => setText(event.target.value)} placeholder="https://youtu.be/dQw4w9WgXcQ" /></label>
 

@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { db, exportDatabase, importDatabase, POLL_INTERVALS, setSetting } from '../../db/db.js'
+import { useModalBehavior } from '../../hooks/useModalBehavior.js'
 import { downloadFile } from '../../utils/export.js'
 import Ask from '../shared/Ask.jsx'
 import QuotaBar from '../QuotaBar/QuotaBar.jsx'
 
-const SHORTCUTS = [['A', 'Add video'], ['R', 'Refresh all'], ['P', 'Pause all'], ['S', 'Settings'], ['W', 'Watchlist'], ['1–9', 'Focus track'], ['ESC', 'Close panel']]
+const SHORTCUTS = [['CTRL/CMD K', 'Search actions'], ['A', 'Add video'], ['R', 'Refresh all'], ['P', 'Pause all'], ['C', 'Compare releases'], ['S', 'Settings'], ['W', 'Watchlist'], ['1–9', 'Focus track'], ['ESC', 'Close panel']]
 
 export default function SettingsPanel({ settings, onClose, onToast }) {
+  const panelRef = useRef(null)
   const [apiKey, setApiKey] = useState(settings.apiKey || ''), [visible, setVisible] = useState(false)
   const [interval, setIntervalValue] = useState(settings.defaultPollInterval || 60), [clearing, setClearing] = useState(false)
   const [syncUrl, setSyncUrl] = useState(settings.syncUrl || ''), [syncToken, setSyncToken] = useState(settings.syncToken || '')
   const importRef = useRef()
+  useModalBehavior(panelRef, onClose)
   useEffect(() => {
     setApiKey(settings.apiKey || ''); setIntervalValue(settings.defaultPollInterval || 60)
     setSyncUrl(settings.syncUrl || ''); setSyncToken(settings.syncToken || '')
@@ -35,9 +38,9 @@ export default function SettingsPanel({ settings, onClose, onToast }) {
   const sync = syncDirty ? { tone: 'paused', text: 'Unsaved change' }
     : settings.syncUrl && settings.syncToken ? { tone: 'polling', text: 'Pushing tracks to the poller' }
     : { tone: 'idle', text: 'Not configured — tracking stops when this tab closes' }
-  return <div className="overlay panel-overlay" onMouseDown={event => event.target === event.currentTarget && onClose()}>
-    <aside className="settings-panel">
-      <header><div><span className="eyebrow">LOCAL CONFIGURATION</span><h2>Settings</h2></div><button className="plain close" onClick={onClose}>ESC</button></header>
+  return <div className="overlay panel-overlay" role="presentation" onMouseDown={event => event.target === event.currentTarget && onClose()}>
+    <aside ref={panelRef} className="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabIndex="-1">
+      <header><div><span className="eyebrow">LOCAL CONFIGURATION</span><h2 id="settings-title">Settings</h2></div><button className="plain close" onClick={onClose} aria-label="Close settings">ESC</button></header>
       <section>
         <h3>YOUTUBE API</h3>
         <label>API KEY<div className="input-action"><input type={visible ? 'text' : 'password'} value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder="Stored only in IndexedDB" /><button type="button" onClick={() => setVisible(value => !value)}>{visible ? 'HIDE' : 'SHOW'}</button></div></label>
