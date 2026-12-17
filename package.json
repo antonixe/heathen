@@ -11,14 +11,23 @@
     "test:run": "vitest run"
   },
   "dependencies": {
+    "@floating-ui/dom": "^1.8.0",
+    "@tanstack/react-virtual": "^3.15.1",
+    "clsx": "^2.1.1",
     "dexie": "^4.0.11",
     "dexie-react-hooks": "^1.1.7",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "recharts": "^2.15.1"
+    "lucide-react": "^1.93.0",
+    "motion": "^15.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^2.15.1",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
     "vite": "^6.1.0",
     "vitest": "^3.0.7"
   }

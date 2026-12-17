@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { CenterMorphModal, CenterMorphModalContent } from '@/components/motion/center-morph-modal'
+import { Input } from '@/components/motion/input'
 import { db, addObservation, POLL_INTERVALS } from '../../db/db.js'
 import { fetchYouTubeVideo, parseVideoLines } from '../../utils/youtube.js'
 import { incrementQuota } from '../../hooks/useQuota.js'
@@ -7,7 +9,17 @@ const LIMIT = 10
 const MARK = { new: '✓', tracked: '✓', duplicate: '–', invalid: '×' }
 const NOTE = { tracked: 'already tracked', duplicate: 'duplicate', invalid: 'not a YouTube link' }
 
-export default function AddVideoModal({ apiKey, defaultInterval, videos, onClose, onSettings, onToast }) {
+// The modal stays mounted so it can fold away; the form inside mounts on each open, so a closed
+// dialog forgets what was pasted.
+export default function AddVideoModal({ open, onClose, ...props }) {
+  return <CenterMorphModal open={open} onOpenChange={next => { if (!next) onClose() }} labels={{ close: 'Close track video dialog' }}>
+    <CenterMorphModalContent ariaLabel="Track YouTube videos" className="max-w-[560px]">
+      <AddVideoForm onClose={onClose} {...props} />
+    </CenterMorphModalContent>
+  </CenterMorphModal>
+}
+
+function AddVideoForm({ apiKey, defaultInterval, videos, onClose, onSettings, onToast }) {
   const [text, setText] = useState(''), [label, setLabel] = useState(''), [tags, setTags] = useState('')
   const [interval, setIntervalValue] = useState(defaultInterval || 60), [busy, setBusy] = useState(false)
 
@@ -47,9 +59,9 @@ export default function AddVideoModal({ apiKey, defaultInterval, videos, onClose
     if (results.length > failures.length) { onToast('Tracking started', `${results.length - failures.length} track${results.length - failures.length === 1 ? '' : 's'} added.`); onClose() }
   }
 
-  return <div className="overlay" onMouseDown={event => event.target === event.currentTarget && onClose()}>
-    <form className="modal add-modal" onSubmit={submit}>
-      <header><div><span className="eyebrow">NEW TRACKS</span><h2>Track YouTube videos</h2></div><button type="button" className="plain close" onClick={onClose}>ESC</button></header>
+  // app markup inside a beUI part opts back into app CSS with .app-scope (see beui-bridge.css)
+  return <form className="add-modal sheet app-scope" onSubmit={submit}>
+      <header><div><span className="eyebrow">NEW TRACKS</span><h2>Track YouTube videos</h2></div></header>
 
       <label>URL OR VIDEO ID, ONE PER LINE (MAX {LIMIT})<textarea autoFocus rows="7" value={text} onChange={event => setText(event.target.value)} placeholder="https://youtu.be/dQw4w9WgXcQ" /></label>
 
@@ -60,8 +72,8 @@ export default function AddVideoModal({ apiKey, defaultInterval, videos, onClose
       {ignored > 0 && <p className="inline-warn">Only the first {LIMIT} lines are read — {ignored} more ignored.</p>}
 
       <div className="form-grid">
-        <label>CUSTOM LABEL<input value={label} onChange={event => setLabel(event.target.value)} disabled={queued.length > 1} placeholder={queued.length > 1 ? 'Single tracks only' : 'Optional'} /></label>
-        <label>TAGS<input value={tags} onChange={event => setTags(event.target.value)} placeholder="artist, region" /></label>
+        <Input label="Custom label" value={label} onChange={setLabel} disabled={queued.length > 1} placeholder={queued.length > 1 ? 'Single tracks only' : 'Optional'} />
+        <Input label="Tags" value={tags} onChange={setTags} placeholder="artist, region" />
       </div>
 
       <div className="field">
@@ -79,5 +91,4 @@ export default function AddVideoModal({ apiKey, defaultInterval, videos, onClose
         <button className="primary" disabled={!queued.length || busy}>{busy ? 'Fetching metadata…' : `Track ${queued.length || ''} track${queued.length === 1 ? '' : 's'}`}</button>
       </footer>
     </form>
-  </div>
 }

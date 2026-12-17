@@ -1,0 +1,171 @@
+/*
+  Entry stylesheet. Loads Tailwind v4 for beUI components without its preflight reset,
+  and maps beUI's theme tokens onto Velocity's own (index.css).
+
+  Layer order matters: the app's stylesheet sits in `app`, below `utilities`. Its global
+  element rules (button, input, select heights, borders and backgrounds) would otherwise
+  be unlayered and override every utility class on beUI's own buttons and inputs.
+*/
+@layer theme, base, app, beui, components, utilities;
+
+@import "tailwindcss/theme" layer(theme);
+/* scan src only, not the markdown notes at the repo root */
+@import "tailwindcss/utilities" layer(utilities) source("../");
+@import "../index.css" layer(app);
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  Isolation for beUI elements. beUI is written against Tailwind's preflight reset, which this
+  app does not load, so index.css's global rules (button height/border/background, input width,
+  kbd margin, h3 caps…) would leak into any property a beUI element doesn't set itself.
+  Every element whose classes come from cn() carries `.beui` (see lib/utils.ts). Inside those
+  subtrees: drop all author styling from lower layers, then apply preflight's defaults.
+  Utilities sit in a higher layer, so beUI's own classes still win.
+  SVG is left alone: `revert` would also discard Lucide's fill/stroke presentation attributes.
+  Content passed into a beUI component is inside its subtree too, so style it with utilities.
+*/
+@layer beui {
+  /* Reset beUI subtrees so app element styles (button, input, label…) do not leak in.
+     @scope stops at .app-scope: app markup placed inside a beUI shell (a Drawer, a modal)
+     keeps the app's own CSS, and a beUI control inside that markup starts a fresh scope.
+     Everything is in :where() so these defaults never outrank a later rule. */
+  @scope (.beui) to (.app-scope) {
+    :where(:is(:scope, :scope *):not(svg, svg *)) { all: revert; }
+    :where(:is(:scope, :scope *):not(svg, svg *), :scope::before, :scope::after, :scope *::before, :scope *::after) {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      border: 0 solid;
+    }
+    :where(:scope:is(button, input, select, textarea), :scope :is(button, input, select, textarea)) {
+      font: inherit;
+      letter-spacing: inherit;
+      color: inherit;
+      background-color: transparent;
+      border-radius: 0;
+      opacity: 1;
+      appearance: none;
+    }
+    :where(:scope:is(button), :scope button) { cursor: pointer; }
+    :where(:scope :disabled) { cursor: default; }
+    :where(:scope :is(h1, h2, h3, h4, h5, h6)) { font-size: inherit; font-weight: inherit; }
+    :where(:scope :is(ol, ul, menu)) { list-style: none; }
+    :where(:scope :is(img, video, canvas)) { display: block; max-width: 100%; height: auto; }
+    :where(:scope svg) { display: block; vertical-align: middle; }
+    :where(:scope table) { border-collapse: collapse; text-indent: 0; }
+    :where(:scope ::placeholder, :scope::placeholder) { color: var(--text-4); opacity: 1; }
+    :where(:scope [hidden]:not([hidden="until-found"])) { display: none !important; }
+  }
+}
+
+/* beUI token names, pointed at Velocity's palette. --border, --border-strong and --accent
+   already exist in index.css with the same meaning, so they are not redefined here. */
+:root {
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--panel);
+  --card-foreground: var(--text);
+  --popover: var(--panel-raised);
+  --popover-foreground: var(--text);
+  --muted: var(--well);
+  --muted-foreground: var(--text-3);
+  --secondary: var(--panel-raised);
+  --secondary-foreground: var(--text);
+  --primary: var(--teal);
+  --primary-foreground: var(--bg);
+  --accent-fg: var(--bg);
+  --accent-foreground: var(--bg);
+  --neon: var(--teal);
+  --success: var(--green);
+  --warning: var(--amber);
+  --danger: var(--coral);
+  --destructive: var(--coral);
+  --input: var(--control-border);
+  --ring: var(--teal-line);
+  /* PRODUCT.md rules out glass: every glass surface renders as a solid raised panel */
+  --glass-bg: var(--panel-raised);
+  --glass-border: var(--border);
+  --glass-strong-bg: var(--panel-raised);
+  --glass-thin-bg: var(--panel);
+}
+
+@theme inline {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* DESIGN.md: radii no larger than 3px. rounded-full is left alone for status dots. */
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
+  --radius-xl: 3px;
+  --radius-2xl: 3px;
+  --radius-3xl: 3px;
+
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-neon: var(--neon);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-glass-bg: var(--glass-bg);
+  --color-glass-border: var(--glass-border);
+  --color-glass-strong-bg: var(--glass-strong-bg);
+  --color-glass-thin-bg: var(--glass-thin-bg);
+}
+
+@theme {
+  --animate-shimmer: shimmer 2.5s linear infinite;
+  @keyframes shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+}
+
+/*
+  Utilities beUI components reference, restyled to the design brief.
+  The shadcn CLI appends beUI's own versions (blurred glass, light/dark palettes) to this file
+  on every install. Remove those blocks after each `shadcn add`; these are the ones to keep.
+*/
+@utility scrollbar-hide {
+  &::-webkit-scrollbar { display: none; }
+  scrollbar-width: none;
+}
+@utility mask-radial-fade { mask-image: radial-gradient(ellipse at center, black 40%, transparent 75%); }
+@utility mask-b-fade { mask-image: linear-gradient(to bottom, black 60%, transparent); }
+
+/* flat: no blur, no inset highlight, no drop shadow */
+@utility glass { background: var(--glass-bg); border: 1px solid var(--glass-border); }
+@utility glass-strong { background: var(--glass-strong-bg); }
+@utility glass-thin { background: var(--glass-thin-bg); border: 1px solid var(--glass-border); }
+
+@utility press {
+  transition: transform 120ms var(--ease-out);
+  &:active { transform: scale(0.97); }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active { transform: none; }
+  }
+}
