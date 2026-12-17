@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/motion/select'
+import { Switch } from '@/components/motion/switch'
 import VideoTile from '../VideoTile/VideoTile.jsx'
+
+const SORTS = [['priority', 'Milestone ETA'], ['velocity', '30m velocity'], ['views', 'View count'], ['recent', 'Recently added']]
 
 const preference = (key, fallback) => {
   try { return localStorage.getItem(key) ?? fallback } catch { return fallback }
@@ -27,13 +31,17 @@ export default function Dashboard({ videos, vitals, onVitals, onAdd, onOpen, onC
     <header className="dashboard-toolbar">
       <div className="dashboard-summary"><h1>Tracked releases</h1><span>{videos.length} active</span></div>
       <div className="dashboard-controls">
-        <label className="sort-control">Sort by<select value={sort} onChange={event => setSort(event.target.value)}>
-          <option value="priority">Milestone ETA</option><option value="velocity">30m velocity</option>
-          <option value="views">View count</option><option value="recent">Recently added</option>
-        </select></label>
-        <button type="button" className="density-toggle" aria-pressed={compact} onClick={() => setCompact(value => !value)}>
-          {compact ? 'COMPACT' : 'COMFORTABLE'}
-        </button>
+        <div className="sort-control"><span id="sort-label">Sort by</span>
+          <Select value={sort} onValueChange={setSort} className="w-40 max-[700px]:w-auto max-[700px]:min-w-0 max-[700px]:flex-1">
+            <SelectTrigger aria-labelledby="sort-label" className="h-[30px] pointer-coarse:h-11 rounded-sm border border-border bg-(--well) px-2 font-sans text-[11px] tracking-normal text-foreground"><SelectValue /></SelectTrigger>
+            <SelectContent className="text-[11.5px] tracking-normal">
+              {SORTS.map(([value, label]) => <SelectItem key={value} value={value} className="font-sans">{label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        {/* an on/off preference, so a switch rather than a button whose label flips */}
+        <Switch checked={compact} onCheckedChange={setCompact} label="Compact"
+          className="gap-2 [&_label]:font-mono [&_label]:text-[9px] [&_label]:uppercase [&_label]:tracking-[0.06em] [&_label]:text-(--text-3)" />
       </div>
     </header>
     {ordered.length ? <div className={`track-list${compact ? ' is-compact' : ''}`}>

@@ -1,59 +1,70 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
+import { Search } from 'lucide-react'
+import { Drawer } from '@/components/motion/drawer'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/motion/tabs'
+import { Input } from '@/components/motion/input'
 import { db, removeVideo } from '../../db/db.js'
 import Ask from '../shared/Ask.jsx'
-import { useModalBehavior } from '../../hooks/useModalBehavior.js'
+import PollBadge from '../shared/PollBadge.jsx'
 
 const haystack = video => [video.title, video.customLabel, video.channelName, ...(video.tags || [])].join(' ').toLowerCase()
+const STATUSES = ['active', 'archived']
 
-export default function Watchlist({ videos, onClose, onOpen }) {
-  const dialogRef = useRef(null)
+// The drawer stays mounted so it can slide out; the body mounts on each open, so search and tab
+// start fresh every time.
+export default function Watchlist({ open, videos, onClose, onOpen }) {
+  return <Drawer open={open} onOpenChange={next => { if (!next) onClose() }} side="right" ariaLabel="Watchlist"
+    className="w-[560px] max-w-full">
+    <WatchlistBody videos={videos} onClose={onClose} onOpen={onOpen} />
+  </Drawer>
+}
+
+function WatchlistBody({ videos, onClose, onOpen }) {
   const [query, setQuery] = useState(''), [tab, setTab] = useState('active'), [pending, setPending] = useState(null)
-  useModalBehavior(dialogRef, onClose)
   const term = query.trim().toLowerCase()
-  const inTab = videos.filter(video => video.status === tab)
-  const filtered = term ? inTab.filter(video => haystack(video).includes(term)) : inTab
   const counts = { active: 0, archived: 0 }
   videos.forEach(video => { if (video.status in counts) counts[video.status] += 1 })
 
-  return <div className="overlay" role="presentation" onMouseDown={event => event.target === event.currentTarget && onClose()}>
-    <section ref={dialogRef} className="modal watchlist" role="dialog" aria-modal="true" aria-labelledby="watchlist-title" tabIndex="-1">
-      <header><div><span className="eyebrow">LOCAL LIBRARY</span><h2 id="watchlist-title">Watchlist</h2></div><button className="plain close" onClick={onClose} aria-label="Close watchlist">ESC</button></header>
+  return <div className="watchlist sheet app-scope">
+    <header><div><span className="eyebrow">LOCAL LIBRARY</span><h2>Watchlist</h2></div><button className="plain close" onClick={onClose} aria-label="Close watchlist">ESC</button></header>
+    <Tabs value={tab} onValueChange={setTab} variant="segment" className="flex min-h-0 flex-1 flex-col">
       <div className="watch-controls">
-        <div className="segmented" role="tablist" aria-label="Watchlist status" onKeyDown={event => {
-          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
-          event.preventDefault()
-          const next = event.key === 'Home' ? 'active' : event.key === 'End' ? 'archived' : tab === 'active' ? 'archived' : 'active'
-          setTab(next)
-          event.currentTarget.querySelector(`[data-tab="${next}"]`)?.focus()
-        }}>
-          {['active', 'archived'].map(name => <button key={name} id={`watch-tab-${name}`} data-tab={name} role="tab"
-            aria-selected={tab === name} aria-controls="watchlist-results" tabIndex={tab === name ? 0 : -1}
-            className={tab === name ? 'active' : ''} onClick={() => setTab(name)}>
-            {name.toUpperCase()}<i>{counts[name]}</i>
-          </button>)}
-        </div>
-        <input aria-label="Search watchlist" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search title, channel, tag" />
+        <TabsList aria-label="Watchlist status">
+          {STATUSES.map(name => <TabsTrigger key={name} value={name}
+            className="h-[26px] gap-2 px-2.5 font-mono text-[11px] tracking-[0.04em] pointer-coarse:h-11">
+            {name.toUpperCase()}<span className="opacity-70 tabular-nums">{counts[name]}</span>
+          </TabsTrigger>)}
+        </TabsList>
+        <Input aria-label="Search watchlist" type="search" value={query} onChange={setQuery} placeholder="Search title, channel, tag"
+          leftIcon={<Search aria-hidden="true" />} className="min-w-0 flex-1" />
       </div>
-      <div className="watch-rows" role="tabpanel" id="watchlist-results" aria-labelledby={`watch-tab-${tab}`} tabIndex="0">
-        {filtered.map(video => <div className="watch-row" key={video.videoId}>
-          {video.thumbnailUrl ? <img src={video.thumbnailUrl} alt="" /> : <div className="thumb-placeholder" />}
-          <button className="row-main" onClick={() => onOpen(video)}>
-            <span className="row-title"><i className={`status-dot ${video.pollState || 'idle'}`} role="img" aria-label={`Polling ${video.pollState || 'idle'}`} /><b>{video.customLabel || video.title || video.videoId}</b></span>
-            <span className="row-meta">{video.channelName || 'Awaiting metadata'} <i>·</i> {video.lastViewCount?.toLocaleString() || 'No samples'}</span>
-            {video.tags?.length > 0 && <span className="row-tags">{video.tags.map(tag => <i className="badge" key={tag}>{tag}</i>)}</span>}
-          </button>
-          <div className="row-actions">
-            <button onClick={() => db.videos.update(video.id, { status: tab === 'active' ? 'archived' : 'active' })}>{tab === 'active' ? 'ARCHIVE' : 'RESTORE'}</button>
-            <button className="danger-button" onClick={() => setPending(video)}>REMOVE</button>
+      {STATUSES.map(name => {
+        const inTab = videos.filter(video => video.status === name)
+        const filtered = term ? inTab.filter(video => haystack(video).includes(term)) : inTab
+        return <TabsContent key={name} value={name} className="mt-0 min-h-0 flex-1 overflow-y-auto rounded-none">
+          <div className="watch-rows app-scope">
+            {filtered.map(video => <div className="watch-row" key={video.videoId}>
+              {video.thumbnailUrl ? <img src={video.thumbnailUrl} alt="" /> : <div className="thumb-placeholder" />}
+              <button className="row-main" onClick={() => onOpen(video)}>
+                <span className="row-title"><b>{video.customLabel || video.title || video.videoId}</b></span>
+                <span className="row-meta">{video.channelName || 'Awaiting metadata'} <i>·</i> {video.lastViewCount?.toLocaleString() || 'No samples'}</span>
+                {video.tags?.length > 0 && <span className="row-tags">{video.tags.map(tag => <i className="badge" key={tag}>{tag}</i>)}</span>}
+              </button>
+              <PollBadge state={video.pollState || 'idle'} interval={video.pollInterval || 60} className="self-center" />
+              <div className="row-actions">
+                <button onClick={() => db.videos.update(video.id, { status: name === 'active' ? 'archived' : 'active' })}>{name === 'active' ? 'ARCHIVE' : 'RESTORE'}</button>
+                <button className="danger-button" onClick={() => setPending(video)}>REMOVE</button>
+              </div>
+            </div>)}
+            {!filtered.length && <p className="watch-empty">
+              {counts[name] === 0 ? `No ${name} tracks yet.` : <>Nothing here matches <b>{query.trim()}</b>.</>}
+            </p>}
           </div>
-        </div>)}
-        {!filtered.length && <p className="watch-empty">
-          {counts[tab] === 0 ? `No ${tab} tracks yet.` : <>Nothing here matches <b>{query.trim()}</b>.</>}
-        </p>}
-      </div>
-      {pending && <Ask title="Remove this track?" danger confirmLabel="Remove"
-        body={`${pending.customLabel || pending.title} and its entire local history will be deleted. This cannot be undone.`}
-        onDone={value => { setPending(null); if (value) removeVideo(pending) }} />}
-    </section>
+        </TabsContent>
+      })}
+    </Tabs>
+    <Ask open={pending !== null} title="Remove this track?" danger confirmLabel="Remove"
+      body={pending ? `${pending.customLabel || pending.title} and its entire local history will be deleted. This cannot be undone.` : ''}
+      onDone={value => { const video = pending; setPending(null); if (value && video) removeVideo(video) }} />
   </div>
 }

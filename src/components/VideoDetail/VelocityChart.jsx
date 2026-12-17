@@ -4,6 +4,11 @@ import { getMilestoneProbability } from '../../utils/probability.js'
 import { detectBatchFlush, projectViewsAtTime } from '../../utils/velocity.js'
 import { compact } from '../../utils/format.js'
 import { chart } from '../../utils/theme.js'
+import { Tabs, TabsList, TabsTrigger } from '@/components/motion/tabs'
+import { Switch } from '@/components/motion/switch'
+
+const MODES = [['views', 'Views'], ['velocity', 'Velocity'], ['both', 'Both']]
+const PANEL = 'velocity-chart-panel'
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000
 const SIX_HOURS = 6 * 60 * 60 * 1000
@@ -60,7 +65,18 @@ export default function VelocityChart({ points, notes, milestones }) {
   const c = chart()
   const axisTick = { fill: c.label, fontSize: 10, fontFamily: 'IBM Plex Mono' }
 
-  return <section className="chart-section" aria-label="Velocity chart"><header><span className="section-label">Velocity chart</span><div className="segmented" role="group" aria-label="Chart display"><button aria-pressed={mode === 'views'} className={mode === 'views' ? 'active' : ''} onClick={() => setMode('views')}>Views</button><button aria-pressed={mode === 'velocity'} className={mode === 'velocity' ? 'active' : ''} onClick={() => setMode('velocity')}>Velocity</button><button aria-pressed={mode === 'both'} className={mode === 'both' ? 'active' : ''} onClick={() => setMode('both')}>Both</button><button aria-pressed={showProjections} className={showProjections ? 'active' : ''} onClick={() => setShowProjections(value => !value)}>Projections</button>{zoomRange && <button onClick={resetZoom}>Reset zoom</button>}</div></header><div className="chart-legend"><span><i className="swatch line amber" />Views</span><span><i className="swatch line green" />Velocity</span>{showProjections && <span><i className="swatch line amber dashed" />Projected</span>}<span className="chart-key-help">Tab to plot; arrows inspect</span></div><div className="chart-wrap">{data.length < 2 ? <div className="chart-empty">At least two samples are needed.</div> : <ResponsiveContainer width="100%" height="100%"><ComposedChart accessibilityLayer desc="Focus the chart and use left and right arrow keys to inspect samples. Drag to select a time range; double-click to reset zoom." data={data} margin={{ top: 12, right: 18, bottom: 10, left: 4 }} onMouseDown={handleMouseDown} onMouseMove={handleMouseMove} onMouseUp={handleMouseUp} onDoubleClick={resetZoom}>
+  return <section className="chart-section" aria-label="Velocity chart"><header><span className="section-label">Velocity chart</span><div className="chart-controls">
+    {zoomRange && <button className="chart-reset" onClick={resetZoom}>Reset zoom</button>}
+    {/* which series to plot is a choice of views over one panel; projections is an independent overlay */}
+    <Tabs value={mode} onValueChange={setMode} variant="segment">
+      <TabsList aria-label="Chart series">
+        {MODES.map(([value, label]) => <TabsTrigger key={value} value={value} id={`chart-tab-${value}`} aria-controls={PANEL}
+          className="h-[26px] px-2.5 text-[11.5px] pointer-coarse:h-11">{label}</TabsTrigger>)}
+      </TabsList>
+    </Tabs>
+    <Switch checked={showProjections} onCheckedChange={setShowProjections} label="Projections"
+      className="gap-2 [&_label]:font-mono [&_label]:text-[10px] [&_label]:uppercase [&_label]:tracking-[0.06em] [&_label]:text-(--text-3)" />
+  </div></header><div className="chart-legend"><span><i className="swatch line amber" />Views</span><span><i className="swatch line green" />Velocity</span>{showProjections && <span><i className="swatch line amber dashed" />Projected</span>}<span className="chart-key-help">Tab to plot; arrows inspect</span></div><div className="chart-wrap" id={PANEL} role="tabpanel" aria-labelledby={`chart-tab-${mode}`}>{data.length < 2 ? <div className="chart-empty">At least two samples are needed.</div> : <ResponsiveContainer width="100%" height="100%"><ComposedChart accessibilityLayer desc="Focus the chart and use left and right arrow keys to inspect samples. Drag to select a time range; double-click to reset zoom." data={data} margin={{ top: 12, right: 18, bottom: 10, left: 4 }} onMouseDown={handleMouseDown} onMouseMove={handleMouseMove} onMouseUp={handleMouseUp} onDoubleClick={resetZoom}>
     <defs>
       <linearGradient id="viewsFill" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor={c.amber} stopOpacity={0.16} />

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { hasEscapeLayer } from '@/lib/layers'
 
 export function useKeyboard(handlers) {
   useEffect(() => {
@@ -13,12 +14,16 @@ export function useKeyboard(handlers) {
       }
       // Do not let dashboard shortcuts fire through a modal surface.
       const key = event.key.toLowerCase()
+      // an open beUI menu, select or popover closes itself on Escape; leave the key to it
+      if (key === 'escape' && hasEscapeLayer()) return
       const modal = document.querySelector('[aria-modal="true"], dialog[open]')
       if (modal) {
         if (key === 'escape' && handlers.escape) { event.preventDefault(); handlers.escape() }
         return
       }
       if (editing) return
+      // letters typed in an open menu or listbox are its typeahead, not dashboard shortcuts
+      if (event.target?.closest?.('[role="menu"], [role="listbox"]')) return
       if (handlers[key]) { event.preventDefault(); handlers[key]() }
       if (/^[1-9]$/.test(key)) document.querySelector(`[data-tile-index="${Number(key) - 1}"]`)?.focus()
     }

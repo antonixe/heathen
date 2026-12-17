@@ -1,50 +1,39 @@
-import { useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { ListChecks, Plus, RefreshCw, Settings } from 'lucide-react'
+import { Dock, DockItem } from '@/components/motion/dock'
+import { Tooltip } from '@/components/motion/tooltip'
 import { metric } from '../../utils/format.js'
 
-function AddIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-}
-
-function RefreshIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5" /><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2" /></svg>
-}
-
-function WatchlistIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12" /><circle cx="4" cy="6" r=".8" /><circle cx="4" cy="12" r=".8" /><circle cx="4" cy="18" r=".8" /></svg>
-}
-
-function SettingsIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg>
-}
-
 const ACTIONS = [
-  { id: 'track', label: 'Track video', shortcut: 'A', Icon: AddIcon },
-  { id: 'refresh', label: 'Refresh tracks', shortcut: 'R', Icon: RefreshIcon },
-  { id: 'watchlist', label: 'Watchlist', shortcut: 'W', Icon: WatchlistIcon },
-  { id: 'settings', label: 'Settings', shortcut: 'S', Icon: SettingsIcon },
+  { id: 'track', label: 'Track video', shortcut: 'A', Icon: Plus },
+  { id: 'refresh', label: 'Refresh tracks', shortcut: 'R', Icon: RefreshCw },
+  { id: 'watchlist', label: 'Watchlist', shortcut: 'W', Icon: ListChecks },
+  { id: 'settings', label: 'Settings', shortcut: 'S', Icon: Settings },
 ]
 
+// Fingers get 44px targets; a precise pointer keeps the compact 32px dock.
+const COARSE = '(pointer: coarse)'
+function useDockSize() {
+  const [coarse, setCoarse] = useState(() => typeof matchMedia === 'function' && matchMedia(COARSE).matches)
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return
+    const query = matchMedia(COARSE)
+    const update = () => setCoarse(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  return coarse ? 44 : 32
+}
+
 export default function TopBar({ roster, paused, live, onAdd, onRefresh, canRefresh, onWatchlist, onSettings }) {
-  const [highlight, setHighlight] = useState(null)
-  const dockRef = useRef(null)
-  // The shared pill follows hover or keyboard focus, like beUI's Dock indicator.
-  const moveHighlight = event => {
-    const dock = dockRef.current
-    if (!dock) return
-    const dockRect = dock.getBoundingClientRect()
-    const itemRect = event.currentTarget.getBoundingClientRect()
-    setHighlight({ left: itemRect.left - dockRect.left, width: itemRect.width })
-  }
-  const clearHighlight = () => setHighlight(null)
+  // These are one-off actions, not destinations, so nothing is ever "active": the dock's shared
+  // pill follows hover and keyboard focus instead, and the buttons carry no pressed state.
+  const [hovered, setHovered] = useState(null)
+  const size = useDockSize()
 
   const atRisk = roster.risk > 0
   const tone = paused ? 'paused' : atRisk ? 'risk' : live ? 'live' : ''
-  const actions = {
-    track: onAdd,
-    refresh: onRefresh,
-    watchlist: onWatchlist,
-    settings: onSettings,
-  }
+  const actions = { track: onAdd, refresh: onRefresh, watchlist: onWatchlist, settings: onSettings }
 
   return <header className="topbar">
     <div className="topbar-inner">
@@ -61,20 +50,28 @@ export default function TopBar({ roster, paused, live, onAdd, onRefresh, canRefr
         </>}
       </div>
 
-      <nav className="action-dock" aria-label="Quick actions" ref={dockRef}
-        onPointerLeave={() => { if (!dockRef.current?.querySelector('.dock-item:focus-visible')) clearHighlight() }}
-        onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) clearHighlight() }}>
-        <span className={`dock-highlight${highlight ? ' visible' : ''}`} aria-hidden="true"
-          style={highlight ? { '--dock-left': `${highlight.left}px`, '--dock-width': `${highlight.width}px` } : undefined} />
-        {ACTIONS.map(({ id, label, shortcut, Icon }) => <button key={id} type="button"
-          className={`dock-item${id === 'track' ? ' dock-item-primary' : ''}`}
-          onClick={actions[id]} disabled={id === 'refresh' && !canRefresh}
-          aria-label={`${label} (${shortcut})`}
-          onPointerEnter={event => { if (event.pointerType === 'mouse') moveHighlight(event) }}
-          onFocus={moveHighlight}>
-          <Icon />
-          <span className="dock-tip" aria-hidden="true">{label}<kbd>{shortcut}</kbd></span>
-        </button>)}
+      <nav aria-label="Quick actions" onPointerLeave={() => setHovered(null)}
+        onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setHovered(null) }}>
+        <Dock size={size} className="items-center gap-0.5 rounded-sm border-border bg-(--panel-raised) p-1 shadow-none backdrop-blur-none">
+          {ACTIONS.map(({ id, label, shortcut, Icon }) => {
+            const disabled = id === 'refresh' && !canRefresh
+            return <DockItem key={id} active={hovered === id}>
+              <Tooltip side="bottom" asLabel content={<span className="inline-flex items-center gap-2">
+                {/* the tooltip is also the button's name: "Track video, shortcut A" */}
+                {label}<span className="sr-only">, shortcut </span><kbd className="font-mono text-[10px] text-muted-foreground">{shortcut}</kbd>
+              </span>}>
+                <button type="button" onClick={actions[id]} disabled={disabled} aria-keyshortcuts={shortcut}
+                  onPointerEnter={event => { if (event.pointerType === 'mouse' && !disabled) setHovered(id) }}
+                  onFocus={() => setHovered(id)}
+                  className={`flex size-full items-center justify-center rounded-sm outline-none transition-colors duration-150
+                    focus-visible:ring-1 focus-visible:ring-(--teal-line) disabled:cursor-not-allowed disabled:opacity-45
+                    ${id === 'track' ? 'text-(--teal) hover:text-(--teal-hi)' : 'text-(--text-3) hover:text-foreground'}`}>
+                  <Icon aria-hidden="true" className="size-[17px]" strokeWidth={1.7} />
+                </button>
+              </Tooltip>
+            </DockItem>
+          })}
+        </Dock>
       </nav>
     </div>
   </header>
