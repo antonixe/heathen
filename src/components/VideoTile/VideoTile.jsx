@@ -6,8 +6,9 @@ import { Sparkline } from '@/components/charts/sparkline'
 import { Collapsible, CollapsibleContent } from '@/components/motion/collapsible'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/motion/dropdown-menu'
 import { db, removeVideo } from '../../db/db.js'
-import { detectBatchFlush, getAllVelocityWindows, getTimeToMilestone } from '../../utils/velocity.js'
+import { detectBatchFlush, getAllVelocityWindows, getTimeToMilestone, hasEnoughHistory } from '../../utils/velocity.js'
 import { getMilestoneProbability } from '../../utils/probability.js'
+import { currentMilestone } from '../../utils/markets.js'
 import { age, metric } from '../../utils/format.js'
 import Ask from '../shared/Ask.jsx'
 import PollBadge from '../shared/PollBadge.jsx'
@@ -38,7 +39,8 @@ function RowSparkline({ points, height }) {
 
 export default function VideoTile({ video, index, compact = false, onOpen, onCompare, onVitals }) {
   const points = useLiveQuery(() => db.datapoints.where('videoId').equals(video.videoId).sortBy('timestamp'), [video.videoId], [])
-  const milestone = useLiveQuery(() => db.milestones.where('videoId').equals(video.videoId).first(), [video.videoId], null)
+  const milestones = useLiveQuery(() => db.milestones.where('videoId').equals(video.videoId).toArray(), [video.videoId], [])
+  const milestone = currentMilestone(milestones)
   const [expanded, setExpanded] = useState(false), [ask, setAsk] = useState(null)
   const [, tick] = useState(0)
   const menuButtonRef = useRef(null)
@@ -51,8 +53,8 @@ export default function VideoTile({ video, index, compact = false, onOpen, onCom
   // refitted 60x a minute, which is ~30ms a pass once a few days of history have piled up
   const { windows, estimate, probability } = useMemo(() => ({
     windows: getAllVelocityWindows(points),
-    estimate: milestone ? getTimeToMilestone(points, milestone.targetCount, points.at(-1)?.viewCount) : null,
-    probability: milestone?.deadlineTimestamp ? getMilestoneProbability(points, milestone.targetCount, milestone.deadlineTimestamp) : null,
+    estimate: milestone && hasEnoughHistory(points) ? getTimeToMilestone(points, milestone.targetCount, points.at(-1)?.viewCount) : null,
+    probability: milestone?.deadlineTimestamp && hasEnoughHistory(points) ? getMilestoneProbability(points, milestone.targetCount, milestone.deadlineTimestamp) : null,
   }), [points, milestone])
   const state = video.pollState || 'idle'
   const sessionGain = latest && first ? latest.viewCount - first.viewCount : 0
@@ -67,7 +69,7 @@ export default function VideoTile({ video, index, compact = false, onOpen, onCom
     onVitals?.(video.videoId, {
       eta: milestone && !milestone.hitAt ? estimate?.estimatedAt ?? null : null,
       velocity: windows.v30m ?? null,
-      risk: Boolean(probability && !milestone?.hitAt && probability.probability < 0.4),
+      risk: Boolean(probability && !milestone?.hitAt && milestone.deadlineTimestamp > Date.now() && probability.probability < 0.4),
     })
   }, [onVitals, video.videoId, milestone, estimate, windows.v30m, probability])
 
@@ -113,7 +115,7 @@ export default function VideoTile({ video, index, compact = false, onOpen, onCom
         </DropdownMenu>
       </div>
     </div>
-    {milestone && latest && <div className="milestone-progress"><i style={{ width: `${progress * 100}%` }} /><div><span className="milestone-projection">{probability ? <>Proj <b className={probability.projectedAtDeadline >= milestone.targetCount ? '' : 'short'}>{probability.projectedAtDeadline.toLocaleString()}</b> <i>→ {milestone.targetCount.toLocaleString()}</i></> : <i>Target {milestone.targetCount.toLocaleString()}</i>}</span><span>{probability ? `${Math.round(probability.probability * 100)}%` : 'No deadline'}</span><span>ETA {milestone.hitAt ? 'hit' : estimate?.estimatedAt ? `~${new Date(estimate.estimatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '—'}</span></div></div>}
+    {milestone && latest && <div className="milestone-progress"><i style={{ width: `${progress * 100}%` }} /><div><span className="milestone-projection">{probability ? <>Proj <b className={probability.projectedAtDeadline >= milestone.targetCount ? '' : 'short'}>{probability.projectedAtDeadline.toLocaleString()}</b> <i>→ {milestone.targetCount.toLocaleString()}</i></> : <i>Target {milestone.targetCount.toLocaleString()}</i>}</span><span>{probability ? `${Math.round(probability.probability * 100)}%` : milestone.deadlineTimestamp ? 'Needs 15 min of data' : 'No deadline'}</span><span>ETA {milestone.hitAt ? 'hit' : estimate?.estimatedAt ? `~${new Date(estimate.estimatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '—'}</span></div></div>}
     {/* one dialog per row, kept mounted so it can fold away; `ask` picks its copy */}
     <Ask open={ask !== null} {...(ask === 'label'
       ? { title: 'Track label', confirmLabel: 'Save', input: video.customLabel || video.title || '',

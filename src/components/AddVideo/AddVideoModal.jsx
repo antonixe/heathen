@@ -19,7 +19,7 @@ export default function AddVideoModal({ open, onClose, ...props }) {
   </CenterMorphModal>
 }
 
-function AddVideoForm({ apiKey, defaultInterval, videos, onClose, onSettings, onToast }) {
+function AddVideoForm({ apiKey, defaultInterval, videos, onClose, onImport, onSettings, onToast }) {
   const [text, setText] = useState(''), [label, setLabel] = useState(''), [tags, setTags] = useState('')
   const [interval, setIntervalValue] = useState(defaultInterval || 60), [busy, setBusy] = useState(false)
 
@@ -64,6 +64,8 @@ function AddVideoForm({ apiKey, defaultInterval, videos, onClose, onSettings, on
       <header><div><h2>Track YouTube videos</h2></div></header>
 
       <label>Video links or IDs, one per line (up to {LIMIT})<textarea autoFocus rows="7" value={text} onChange={event => setText(event.target.value)} placeholder="https://youtu.be/dQw4w9WgXcQ" /></label>
+
+      {!rows.length && <p className="help mx-4 my-0">Tracking a prediction market? <button type="button" className="link" onClick={onImport}>Import 5050 markets</button></p>}
 
       {rows.length > 0 && <div className="validation-list">{rows.map((row, index) => <div className={row.state} key={`${row.value}-${index}`}>
         <span>{MARK[row.state]}</span><code>{row.videoId || row.value}</code>{NOTE[row.state] && <em>{NOTE[row.state]}</em>}

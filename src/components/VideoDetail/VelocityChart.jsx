@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { currentMilestone } from '../../utils/markets.js'
 import { getMilestoneProbability } from '../../utils/probability.js'
 import { detectBatchFlush, projectViewsAtTime } from '../../utils/velocity.js'
 import { compact } from '../../utils/format.js'
@@ -44,7 +45,7 @@ export default function VelocityChart({ points, notes, milestones }) {
     if (rows.at(-1)?.timestamp === projectionData[0].timestamp) rows.at(-1).projected = projectionData[0].projected
     return [...rows, ...projectionData.slice(1)]
   }, [projectionData, visiblePoints])
-  const activeMilestone = useMemo(() => milestones.filter(item => item.deadlineTimestamp).sort((left, right) => left.deadlineTimestamp - right.deadlineTimestamp)[0] ?? null, [milestones])
+  const activeMilestone = currentMilestone(milestones.filter(item => item.deadlineTimestamp))
   const milestoneProjection = useMemo(() => activeMilestone ? getMilestoneProbability(sortedPoints, activeMilestone.targetCount, activeMilestone.deadlineTimestamp) : null, [activeMilestone, sortedPoints])
   const projectionEnd = sortedPoints.length ? sortedPoints.at(-1).timestamp + SIX_HOURS : 0
   const xDomain = zoomRange && !showProjections ? [zoomRange.start, zoomRange.end] : [data[0]?.timestamp ?? 'dataMin', showProjections ? Math.max(projectionEnd, activeMilestone?.deadlineTimestamp ?? 0, milestoneProjection?.estimatedHitTime ?? 0) : data.at(-1)?.timestamp ?? 'dataMax']

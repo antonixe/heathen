@@ -4,17 +4,19 @@ import { db, DEFAULT_SETTINGS, getAllSettings, setSetting } from './db/db.js'
 import { usePoller } from './hooks/usePoller.js'
 import { useKeyboard } from './hooks/useKeyboard.js'
 import { useTrackSync } from './hooks/useTrackSync.js'
+import { useAutoImport } from './hooks/useAutoImport.js'
 import Dashboard from './components/Dashboard/Dashboard.jsx'
 import AddVideoModal from './components/AddVideo/AddVideoModal.jsx'
 import SettingsPanel from './components/Settings/SettingsPanel.jsx'
 import TopBar from './components/TopBar/TopBar.jsx'
-import { Activity, ListChecks, Pause, Play, Plus, RefreshCw, Settings, SquareStack } from 'lucide-react'
+import { Activity, Import, ListChecks, Pause, Play, Plus, RefreshCw, Settings, SquareStack } from 'lucide-react'
 import { Toaster, toast as showToast } from '@/components/motion/animated-toast-stack'
 import { Alert, AlertContent, AlertDescription, AlertIcon, AlertTitle } from '@/components/motion/alert'
 
 const VideoDetail = lazy(() => import('./components/VideoDetail/VideoDetail.jsx'))
 const Watchlist = lazy(() => import('./components/Watchlist/Watchlist.jsx'))
 const CompareView = lazy(() => import('./components/CompareView/CompareView.jsx'))
+const ImportMarketsModal = lazy(() => import('./components/ImportMarkets/ImportMarketsModal.jsx'))
 // the palette and its list virtualizer load on first Ctrl/Cmd+K, not with the first screen
 const CommandPalette = lazy(() => import('@/components/motion/command-palette').then(module => ({ default: module.CommandPalette })))
 
@@ -42,6 +44,7 @@ export default function App() {
   const [view, setView] = useState(null), [addOpen, setAddOpen] = useState(false), [settingsOpen, setSettingsOpen] = useState(false)
   const [detailFocus, setDetailFocus] = useState(null)
   const [watchOpen, setWatchOpen] = useState(false), [compareVideo, setCompareVideo] = useState(null), [paletteOpen, setPaletteOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   // same signature the poller, sync and dialogs already call; beUI's stack does the rest
   const toast = useCallback((title, body, tone) => {
     const [kind, duration] = TOAST_KIND[tone] || [null, 5000]
@@ -51,14 +54,17 @@ export default function App() {
   const pollNow = usePoller(videos, settings.apiKey, settings.pollingPaused, toast)
   // keep the scheduled poller's roster in step with the app's, so it tracks what you track
   useTrackSync(videos, settings.syncUrl, settings.syncToken, toast)
+  useAutoImport(settings.autoImport, settings.apiKey, toast)
   // overlays stay mounted once opened so they can animate out; the lazy Watchlist loads on first open
   const watchLoaded = useRef(false)
   if (watchOpen) watchLoaded.current = true
   const compareLoaded = useRef(false)
   if (compareVideo !== null) compareLoaded.current = true
+  const importLoaded = useRef(false)
+  if (importOpen) importLoaded.current = true
   const paletteLoaded = useRef(false)
   if (paletteOpen) paletteLoaded.current = true
-  const closeLayers = useCallback(() => { setAddOpen(false); setSettingsOpen(false); setWatchOpen(false); setCompareVideo(null) }, [])
+  const closeLayers = useCallback(() => { setAddOpen(false); setSettingsOpen(false); setWatchOpen(false); setCompareVideo(null); setImportOpen(false) }, [])
   const active = videos.filter(video => video.status === 'active')
   // nothing to refresh without a key, while paused, or with an empty board
   const canRefresh = Boolean(settings.apiKey) && !settings.pollingPaused && active.length > 0
@@ -102,6 +108,7 @@ export default function App() {
   const openDetail = (video, options = {}) => { closeLayers(); setDetailFocus(options.focus || null); setView(video) }
   const commandItems = useMemo(() => [
     { id: 'track', label: 'Track YouTube videos', group: 'Actions', hint: 'A', icon: Plus, keywords: ['add', 'video', 'link', 'release'], onSelect: () => setAddOpen(true) },
+    { id: 'import', label: 'Import 5050 markets', group: 'Actions', icon: Import, keywords: ['milestone', 'target', 'deadline', 'youtube'], onSelect: () => setImportOpen(true) },
     ...(canRefresh ? [{ id: 'refresh', label: 'Refresh active tracks', group: 'Actions', hint: 'R', icon: RefreshCw, keywords: ['poll', 'update', 'fetch'], onSelect: refresh }] : []),
     { id: 'pause', label: settings.pollingPaused ? 'Resume polling' : 'Pause polling', group: 'Actions', hint: 'P', icon: settings.pollingPaused ? Play : Pause, keywords: ['worker', 'schedule', 'stop'], onSelect: () => setSetting('pollingPaused', !settings.pollingPaused) },
     { id: 'compare', label: 'Compare releases', group: 'Actions', hint: 'C', icon: SquareStack, keywords: ['chart', 'momentum'], onSelect: () => setCompareVideo({}) },
@@ -139,8 +146,9 @@ export default function App() {
     {settings.pollingPaused && <SystemBanner variant="warning" title="Polling paused" action="Resume" onAction={() => setSetting('pollingPaused', false)}>
       All worker timers are stopped.</SystemBanner>}
     <Dashboard videos={active} vitals={vitals} onVitals={reportVitals} onAdd={() => setAddOpen(true)} onOpen={openDetail} onCompare={setCompareVideo} />
-    <AddVideoModal open={addOpen} apiKey={settings.apiKey} defaultInterval={settings.defaultPollInterval} videos={videos} onClose={() => setAddOpen(false)} onSettings={() => { setAddOpen(false); setSettingsOpen(true) }} onToast={toast} />
+    <AddVideoModal open={addOpen} apiKey={settings.apiKey} defaultInterval={settings.defaultPollInterval} videos={videos} onClose={() => setAddOpen(false)} onImport={() => { setAddOpen(false); setImportOpen(true) }} onSettings={() => { setAddOpen(false); setSettingsOpen(true) }} onToast={toast} />
     <SettingsPanel open={settingsOpen} settings={settings} onClose={() => setSettingsOpen(false)} onToast={toast} />
+    {importLoaded.current && <Suspense fallback={importOpen ? loading : null}><ImportMarketsModal open={importOpen} apiKey={settings.apiKey} auto={settings.autoImport} autoState={settings.autoImportState} videos={videos} onClose={() => setImportOpen(false)} onSettings={() => { setImportOpen(false); setSettingsOpen(true) }} onToast={toast} /></Suspense>}
     {watchLoaded.current && <Suspense fallback={watchOpen ? loading : null}><Watchlist open={watchOpen} videos={videos} onClose={() => setWatchOpen(false)} onOpen={openDetail} /></Suspense>}
     {compareLoaded.current && <Suspense fallback={compareVideo !== null ? loading : null}><CompareView open={compareVideo !== null} videos={videos} initial={compareVideo?.videoId ? compareVideo : null} onClose={() => setCompareVideo(null)} /></Suspense>}
     {paletteLoaded.current && <Suspense fallback={null}><CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} items={commandItems} recent="velocity-desk-recent-commands"

@@ -29,6 +29,8 @@ export const DEFAULT_SETTINGS = {
   quotaResetDate: '', pollingPaused: false,
   // scheduled poller: when both are set the roster is pushed to it automatically
   syncUrl: '', syncToken: '',
+  // daily 5050 import: off until switched on in the import dialog
+  autoImport: false, autoImportState: null,
 }
 
 export async function setSetting(key, value) {
