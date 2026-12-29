@@ -39,7 +39,7 @@ export async function readMarkets(root, only, onProgress) {
   return { failed, text: JSON.stringify({ source: '5050', markets }) }
 }
 
-// The fallback for when the app is not served by its own Vite server: a bookmark the user clicks on
+// The fallback for when neither Vite's proxy nor the Vercel function can read 5050: a bookmark the user clicks on
 // 5050markets.com. Self-contained like readMarkets, which it is handed as an argument.
 export async function marketHelper(read) {
   if (!/(^|\.)5050markets\.com$/.test(location.hostname)) { alert('Open 5050markets.com first, then click this bookmark.'); return }
