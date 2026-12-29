@@ -129,8 +129,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         <label
           htmlFor={id}
           className={cn(
-            // Velocity: the app's field label (mono caps, quiet)
-            "font-mono text-[9.5px] font-medium uppercase leading-none tracking-[0.16em] text-(--text-4)",
+            // Velocity: the app's field label (sentence case, 12px floor)
+            "text-[12px] font-medium leading-tight text-(--text-3)",
             classNames?.label,
           )}
         >

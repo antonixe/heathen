@@ -1,4 +1,5 @@
 "use client";
+// Velocity: small text raised from 11px to a 12px floor (nothing people read sits under 12px).
 // beui.dev/components/motion/animated-badge
 
 import {
@@ -55,13 +56,13 @@ const STATUS_CLASS: Record<AnimatedBadgeStatus, string> = {
   // Velocity: status tints from index.css instead of Tailwind's emerald/amber palette
   info: "border-(--teal-line) bg-(--teal-tint) text-(--teal)",
   success: "border-(--green-line) bg-(--green-tint) text-(--green)",
-  warning: "border-(--amber-line) bg-(--amber-tint) text-(--amber)",
+  warning: "border-(--warn-line) bg-(--warn-tint) text-(--warn)",
   danger: "border-(--coral-line) bg-(--coral-tint) text-(--coral)",
   loading: "border-(--teal-line) bg-(--teal-tint) text-(--teal)",
 };
 
 const SIZE_CLASS: Record<AnimatedBadgeSize, string> = {
-  sm: "h-6 gap-1.5 px-2 text-[11px]",
+  sm: "h-6 gap-1.5 px-2 text-[12px]",
   md: "h-8 gap-2 px-3 text-xs",
 };
 

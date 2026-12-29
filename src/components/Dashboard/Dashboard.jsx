@@ -33,22 +33,22 @@ export default function Dashboard({ videos, vitals, onVitals, onAdd, onOpen, onC
       <div className="dashboard-controls">
         <div className="sort-control"><span id="sort-label">Sort by</span>
           <Select value={sort} onValueChange={setSort} className="w-40 max-[700px]:w-auto max-[700px]:min-w-0 max-[700px]:flex-1">
-            <SelectTrigger aria-labelledby="sort-label" className="h-[30px] pointer-coarse:h-11 rounded-sm border border-border bg-(--well) px-2 font-sans text-[11px] tracking-normal text-foreground"><SelectValue /></SelectTrigger>
-            <SelectContent className="text-[11.5px] tracking-normal">
+            <SelectTrigger aria-labelledby="sort-label" className="h-[30px] pointer-coarse:h-11 rounded-sm border border-border bg-(--well) px-2 font-sans text-[12px] tracking-normal text-foreground"><SelectValue /></SelectTrigger>
+            <SelectContent className="text-[13px] tracking-normal">
               {SORTS.map(([value, label]) => <SelectItem key={value} value={value} className="font-sans">{label}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
         {/* an on/off preference, so a switch rather than a button whose label flips */}
         <Switch checked={compact} onCheckedChange={setCompact} label="Compact"
-          className="gap-2 [&_label]:font-mono [&_label]:text-[9px] [&_label]:uppercase [&_label]:tracking-[0.06em] [&_label]:text-(--text-3)" />
+          className="gap-2 [&_label]:text-[12px] [&_label]:text-(--text-3)" />
       </div>
     </header>
     {ordered.length ? <div className={`track-list${compact ? ' is-compact' : ''}`}>
       {ordered.map((video, index) => <VideoTile key={video.videoId} video={video} index={index} compact={compact}
         onOpen={onOpen} onCompare={onCompare} onVitals={onVitals} />)}
     </div> : <section className="empty-state">
-      <span className="empty-index">NO ACTIVE RELEASES</span><h2>Start a watchlist</h2>
+      <h2>Nothing is being tracked yet</h2>
       <p>Track YouTube releases to collect view history and compare momentum over time.</p>
       <button className="primary" type="button" onClick={onAdd}>Track a video <kbd>A</kbd></button>
     </section>}

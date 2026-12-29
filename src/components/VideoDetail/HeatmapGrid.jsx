@@ -52,7 +52,7 @@ export default function HeatmapGrid({ datapoints = [] }) {
   }, [datapoints])
 
   if (!heatmap.spansDay) return <section className="heatmap-section">
-    <header><span className="eyebrow">HOURLY VELOCITY PATTERN</span></header>
+    <header><h3>Hourly velocity pattern</h3></header>
     <div className="heatmap-placeholder">Need 24h of data for heatmap</div>
   </section>
 
@@ -76,8 +76,8 @@ export default function HeatmapGrid({ datapoints = [] }) {
 
   return <section className="heatmap-section" aria-label="Hourly velocity pattern">
     <header>
-      <span className="eyebrow">HOURLY VELOCITY PATTERN</span>
-      <div className="heatmap-heading-meta"><span className="heatmap-peak">PEAK {heatmap.peak.toFixed(1)} V/MIN</span><span className="heatmap-zone">LOCAL · {localTimeZone}</span></div>
+      <h3>Hourly velocity pattern</h3>
+      <div className="heatmap-heading-meta"><span className="heatmap-peak">Peak {heatmap.peak.toFixed(1)} views/min</span><span className="heatmap-zone">{localTimeZone} time</span></div>
     </header>
     <div className="heatmap-scroll">
       <div ref={gridRef} className="heatmap-grid" role="grid" aria-label="Average hourly velocity by tracked date"
@@ -121,11 +121,11 @@ export default function HeatmapGrid({ datapoints = [] }) {
       </div>
     </div>
     <div className="heatmap-legend" role="group" aria-label="Average hourly velocity intensity">
-      <span>LOW</span>
+      <span>Low</span>
       <span className="heatmap-legend-scale" aria-hidden="true">
         {LEVELS.map(level => <i key={level} style={{ opacity: level }} />)}
       </span>
-      <span>{heatmap.peak.toFixed(1)}+ V/MIN</span>
+      <span>{heatmap.peak.toFixed(1)}+ views/min</span>
       <span className="heatmap-no-sample"><i aria-hidden="true" /> no samples</span>
       <span className="heatmap-key-help">Arrow keys inspect cells</span>
     </div>

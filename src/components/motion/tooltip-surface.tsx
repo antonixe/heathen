@@ -1,4 +1,5 @@
 "use client";
+// Velocity: small text raised from 11px to a 12px floor (nothing people read sits under 12px).
 
 import { motion, useReducedMotion, type Variants } from "motion/react";
 import type { ComponentProps, ReactNode, Ref } from "react";
@@ -60,7 +61,7 @@ export function TooltipSurface({
       style={{ transformOrigin: "var(--tooltip-origin, center)", ...style }}
       className={cn(
         // Velocity: square 1px rule on a raised panel, no shadow (DESIGN.md), not beUI's pill.
-        "block whitespace-nowrap rounded-sm border border-border-strong bg-popover px-2 py-1 text-[11.5px] leading-4 font-medium text-foreground",
+        "block whitespace-nowrap rounded-sm border border-border-strong bg-popover px-2 py-1 text-[12px] leading-4 font-medium text-foreground",
         className,
       )}
       {...props}

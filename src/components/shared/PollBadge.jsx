@@ -16,5 +16,5 @@ export default function PollBadge({ state = 'idle', interval = 60, className = '
   const spoken = state === 'polling' ? `Live, polling every ${interval} seconds`
     : state === 'idle' ? `Waiting for first poll, every ${interval} seconds` : `Polling ${label.toLowerCase()}`
   return <AnimatedBadge status={status} size="sm" contentKey={label} role="img" aria-label={spoken}
-    className={`h-[18px] gap-1 px-1.5 font-mono text-[10.5px] [&_svg]:size-3 ${className}`}>{label}</AnimatedBadge>
+    className={`h-[18px] gap-1 px-1.5 font-mono text-[12px] [&_svg]:size-3 ${className}`}>{label}</AnimatedBadge>
 }

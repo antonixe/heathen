@@ -56,6 +56,14 @@ function rollingSeries(points, windowMinutes) {
   return rows
 }
 
+// A new track gets two samples within seconds, and YouTube holds counts for minutes at a time, so
+// a short history reads as zero velocity. Until this much has accrued there is no verdict to give.
+export const MIN_HISTORY_MINUTES = 15
+export function hasEnoughHistory(datapoints) {
+  const points = clean(datapoints)
+  return points.length > 1 && points.at(-1).timestamp - points[0].timestamp >= MIN_HISTORY_MINUTES * 60000
+}
+
 export function getAllVelocityWindows(datapoints) {
   const points = clean(datapoints)
   const minutes = points.length > 1 ? (points.at(-1).timestamp - points[0].timestamp) / 60000 : 0

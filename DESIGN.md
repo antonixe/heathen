@@ -6,11 +6,11 @@ Restrained, dark, terminal-native product UI for prolonged analytical work. The 
 
 ## Color
 
-Use only OKLCH tokens from `src/index.css`. Near-black blue-cast backgrounds create three restrained elevation levels (`--surface-2`, `--panel-raised`, `--well`). Teal denotes interaction and active state; green, amber, and coral are reserved for trend and system status, and blue (`--batch`) marks batch flushes. Each hue has `-tint` (14%) and `-line` (34%) mixes for fills and borders. Backdrops use `--scrim`. Never rely on hue alone: every status also has text, a count, or a shape.
+Use only OKLCH tokens from `src/index.css`. Near-black blue-cast backgrounds create three restrained elevation levels (`--surface-2`, `--panel-raised`, `--well`). Teal is the one interaction accent: the main action, the selected option and the focus ring. Brand, headline figures and progress bars stay neutral. Lilac (`--series-views`) draws the views series, green is velocity and upward trend, coral is downward trend and errors, citron (`--warn`) is warning, and blue (`--batch`) marks batch flushes. No warm ambers. Each hue has `-tint` (14%) and `-line` (34%) mixes for fills and borders. Backdrops use `--scrim`. Never rely on hue alone: every status also has text, a count, or a shape.
 
 ## Typography
 
-Inter is used for labels, titles, controls, and prose. IBM Plex Mono is used for counts, velocities, timestamps, IDs, quota, tabular values, and the 9 to 10px uppercase eyebrows that head each section. Data remains compact; headings use weight and spacing rather than display scale.
+IBM Plex Sans is used for labels, titles, controls, and prose; IBM Plex Mono for counts, velocities, timestamps, IDs, quota and tabular values. One engineered family in two widths keeps labels and figures in proportion, like the lettering on an instrument panel. Both are self-hosted through @fontsource. Nothing people read is under 12px; body is 14px. Labels and headings are sentence case at normal tracking: no small uppercase eyebrows, and no middot-joined metadata. Data remains compact; headings use weight and spacing rather than display scale.
 
 ## Layout
 
@@ -18,7 +18,7 @@ A persistent top bar sits over the tracked-release list. Detail mode is a full-s
 
 ## Components
 
-Data surfaces use square 1px borders and radii no larger than 3px. No shadows, blur, or glass: the border carries the edge. Buttons and form controls share consistent hover, focus, active, disabled, loading, and error states. Status uses a dot or compact badge plus text. Tables have no rounded containers.
+Data surfaces use square 1px borders and radii no larger than 3px. No shadows, blur, gradients, or glass: the border carries the edge. Lines appear where they do a job (tables, the release list, form fields); elsewhere space separates groups. Buttons and form controls share consistent hover, focus, active, disabled, loading, and error states. Status uses a dot or compact badge plus text. Tables have no rounded containers.
 
 Interactive pieces come from beUI (https://beui.dev): dock, menus, selects, tabs, switch, inputs, drawers, the centre modal, toasts, the command palette, collapsibles, the table, and the sparkline, line chart, and status bar charts. The detail page's velocity chart stays on Recharts, because it needs two value axes, a time axis, zoom, projection bands, and reference lines that beUI's line chart does not offer.
 
@@ -34,4 +34,4 @@ Interactive pieces come from beUI (https://beui.dev): dock, menus, selects, tabs
 
 ## Motion
 
-Only state transitions move: count updates, overlay entry and exit, tab indicators, list reordering, and trend-colour changes. Motion uses the `motion` library with short eased timings (150 to 280ms) and springs for indicators and chart inspectors. Reduced-motion mode makes position and size changes immediate and keeps only opacity fades.
+Only state transitions move, and nothing loops: status dots are static. count updates, overlay entry and exit, tab indicators, list reordering, and trend-colour changes. Motion uses the `motion` library with short eased timings (150 to 280ms) and springs for indicators and chart inspectors. Reduced-motion mode makes position and size changes immediate and keeps only opacity fades.

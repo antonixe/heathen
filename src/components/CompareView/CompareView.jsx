@@ -9,7 +9,7 @@ import { compact } from '../../utils/format.js'
 
 const whole = value => Math.round(value).toLocaleString()
 
-const COLORS = ['var(--amber)', 'var(--green)']
+const COLORS = ['var(--series-views)', 'var(--green)']
 const TRIGGER = 'h-[34px] pointer-coarse:h-11 w-full rounded-sm border border-border bg-(--well) px-2 font-sans text-[12px] tracking-normal text-foreground'
 
 // The modal stays mounted so it can fold away; the body mounts on each open, so the picks start
@@ -45,17 +45,17 @@ function CompareBody({ videos, initial }) {
   const pickB = next => { if (next === a) setA(b); setB(next) }
 
   return <div className="compare sheet app-scope">
-    <header><div><span className="eyebrow">RELATIVE MOMENTUM</span><h2>Compare tracked releases</h2></div></header>
+    <header><div><h2>Compare tracked releases</h2></div></header>
     {videos.length < 2 ? <div className="compare-empty"><p>Track at least two releases to compare their momentum.</p></div> : <>
       <div className="compare-controls">
-        <ReleasePick id="compare-a" label="RELEASE A" color={COLORS[0]} value={a} onChange={pickA} videos={videos} titleFor={titleFor} />
+        <ReleasePick id="compare-a" label="Release A" color={COLORS[0]} value={a} onChange={pickA} videos={videos} titleFor={titleFor} />
         <span aria-hidden="true">VS</span>
-        <ReleasePick id="compare-b" label="RELEASE B" color={COLORS[1]} value={b} onChange={pickB} videos={videos} titleFor={titleFor} />
+        <ReleasePick id="compare-b" label="Release B" color={COLORS[1]} value={b} onChange={pickB} videos={videos} titleFor={titleFor} />
       </div>
       {!loading && !enough ? <div className="compare-empty"><p>At least two samples per release are needed to compare view gains.</p></div> : <>
         {lead && <p className="compare-lead">
           At <b>{aligned.categories[lead.index]}</b> after first observation, {lead.leader === null ? 'both releases had gained the same views.' : <>
-            <b className={lead.leader === 0 ? 'amber' : 'green'}>{titleFor(lead.leader === 0 ? a : b)}</b> was ahead by {whole(lead.gap)} views{lead.ratio ? ` (${lead.ratio}×)` : ''}.
+            <b className={lead.leader === 0 ? 'views' : 'green'}>{titleFor(lead.leader === 0 ? a : b)}</b> was ahead by {whole(lead.gap)} views{lead.ratio ? ` (${lead.ratio}×)` : ''}.
           </>}
         </p>}
         <div className="compare-chart">
@@ -69,15 +69,15 @@ function CompareBody({ videos, initial }) {
             formatValue={value => `${whole(value)} views`}
             formatTick={compact}
             labels={{ category: 'Elapsed' }}
-            className="space-y-2 font-mono text-[11px]"
+            className="space-y-2 font-mono text-[12px]"
           >
-            <LineChartLegend className="text-[11px]" />
+            <LineChartLegend className="text-[12px]" />
             <LineChartPlot height={300} fadeEdges={false} />
             <LineChartTooltip />
           </LineChart>
         </div>
       </>}
-      <footer>Views gained · each release is aligned to its first observation, so the horizontal axis is time since tracking began.</footer>
+      <footer>Views gained since each release was first sampled, so the horizontal axis is time since tracking began.</footer>
     </>}
   </div>
 }

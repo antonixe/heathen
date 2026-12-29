@@ -1,4 +1,5 @@
 "use client";
+// Velocity: small text raised from 11px to a 12px floor (nothing people read sits under 12px).
 
 /* Lines draw in left to right through a clip the first time the chart scrolls
  * into view, and fade out at both ends of the plot. Every sample is a pair of
@@ -419,7 +420,7 @@ export function LineChartPlot({
               (n - 1 - i) % stride === 0 ? (
                 <span
                   key={category}
-                  className="absolute top-0.5 -translate-x-1/2 text-[11px] whitespace-nowrap text-muted-foreground transition-opacity duration-150"
+                  className="absolute top-0.5 -translate-x-1/2 text-[12px] whitespace-nowrap text-muted-foreground transition-opacity duration-150"
                   style={{
                     left: x(i),
                     opacity: inspecting && Math.abs(x(i) - crossX) < PILL_CLEAR ? 0 : 1,
@@ -440,7 +441,7 @@ export function LineChartPlot({
               exit={{ opacity: 0, transition: { duration: 0.1, ease: EASE_OUT } }}
               transition={{ x: spring, opacity: { duration: 0.12 } }}
             >
-              <span className="block -translate-x-1/2 overflow-hidden rounded-[2px] bg-primary px-2 py-0.5 text-[11px] leading-4 font-medium whitespace-nowrap text-primary-foreground">
+              <span className="block -translate-x-1/2 overflow-hidden rounded-[2px] bg-primary px-2 py-0.5 text-[12px] leading-4 font-medium whitespace-nowrap text-primary-foreground">
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.span
                     key={categories[active]}

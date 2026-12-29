@@ -50,7 +50,7 @@ export function useTrackSync(videos, url, token, onToast) {
       } finally { running.current = false }
       // one toast for the batch rather than one per track, and only when something actually broke
       if (failures.length && !cancelled) {
-        latestToast.current?.('Sync failed', `${failures.length} track${failures.length === 1 ? '' : 's'} not sent · ${failures[0]}`, 'down')
+        latestToast.current?.('Sync failed', `${failures.length} track${failures.length === 1 ? '' : 's'} not sent: ${failures[0]}`, 'down')
       }
     }
 

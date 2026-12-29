@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detectBatchFlush, fitDecayCurve, getRollingVelocity, getTimeToMilestone, hourlyProfile, projectViewsAtTime, seasonalFactor } from './velocity.js'
+import { detectBatchFlush, fitDecayCurve, getRollingVelocity, getTimeToMilestone, hourlyProfile, projectViewsAtTime, seasonalFactor, hasEnoughHistory } from './velocity.js'
 import { getMilestoneProbability } from './probability.js'
 
 const minute = 60000
@@ -45,6 +45,10 @@ describe('velocity engine', () => {
     const tight = fitDecayCurve(build(0)), loose = fitDecayCurve(build(1))
     expect(loose.r2).toBeLessThan(tight.r2)
     expect(loose.logSE).toBeGreaterThan(tight.logSE) // band tracks fit quality, not a hardcoded 8%
+  })
+  it('gives no verdict until enough history has accrued', () => {
+    const at = minutes => ({ timestamp: minutes * minute, viewCount: 100 })
+    expect([[], [at(0)], [at(0), at(0.1)], [at(0), at(14)], [at(0), at(15)]].map(hasEnoughHistory)).toEqual([false, false, false, false, true])
   })
   it('estimates sustainable linear milestones', () => expect(getTimeToMilestone(linear, 2500, 2200).estimatedAt).toBe(150 * minute))
   it('projects views at the deadline inside an ordered range', () => {

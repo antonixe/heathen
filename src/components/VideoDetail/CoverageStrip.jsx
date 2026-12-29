@@ -6,7 +6,7 @@ import { hourlyCoverage } from '../../utils/coverage.js'
 // Built from the stored datapoints on every render; nothing new is saved.
 const STATUSES = [
   { id: 'schedule', label: 'On schedule', color: 'var(--green)' },
-  { id: 'sparse', label: 'Sparse', color: 'var(--amber)' },
+  { id: 'sparse', label: 'Sparse', color: 'var(--warn)' },
   { id: 'gap', label: 'Gap', color: 'var(--coral)' },
   { id: 'batch', label: 'Batch flush', color: 'var(--batch)' },
 ]
@@ -25,19 +25,19 @@ export default function CoverageStrip({ points, intervalSeconds }) {
     label: hourLabel(row.start),
     status: row.status,
     description: [`${plural(row.count, 'sample')} of ~${Math.max(1, Math.round(row.expected))} expected`,
-      row.batches ? `${row.batches === 1 ? '1 batch flush' : `${row.batches} batch flushes`} inflating velocity` : null].filter(Boolean).join(' · '),
+      row.batches ? `${row.batches === 1 ? '1 batch flush' : `${row.batches} batch flushes`} inflating velocity` : null].filter(Boolean).join(', '),
   })), [rows])
 
   return <section className="coverage-section">
     <header>
-      <span className="eyebrow">SAMPLING COVERAGE</span>
-      <span className="coverage-meta">Last {rows.length}h · every {intervalSeconds >= 60 ? `${intervalSeconds / 60}m` : `${intervalSeconds}s`}</span>
+      <h3>Sampling coverage</h3>
+      <span className="coverage-meta">Last {rows.length}h, sampled every {intervalSeconds >= 60 ? `${intervalSeconds / 60}m` : `${intervalSeconds}s`}</span>
     </header>
     {data.length
-      ? <StatusBar data={data} statuses={STATUSES} label="Sampling coverage by hour" className="space-y-2 text-[11px] text-(--text-3)">
+      ? <StatusBar data={data} statuses={STATUSES} label="Sampling coverage by hour" className="space-y-2 text-[12px] text-(--text-3)">
           <StatusBarPlot barClassName="h-6 rounded-[1px]" className="font-mono" />
-          <StatusBarTooltip className="rounded-[3px] border border-(--border-strong) bg-(--panel-raised) text-[11.5px] shadow-none" />
-          <StatusBarLegend showCounts className="font-mono text-[10.5px]" />
+          <StatusBarTooltip className="rounded-[3px] border border-(--border-strong) bg-(--panel-raised) text-[12px] shadow-none" />
+          <StatusBarLegend showCounts className="font-mono text-[12px]" />
         </StatusBar>
       : <p className="help">Coverage appears once the first sample is in.</p>}
   </section>

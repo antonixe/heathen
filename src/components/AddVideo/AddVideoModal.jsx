@@ -19,7 +19,7 @@ export default function AddVideoModal({ open, onClose, ...props }) {
   </CenterMorphModal>
 }
 
-function AddVideoForm({ apiKey, defaultInterval, videos, onClose, onSettings, onToast }) {
+function AddVideoForm({ apiKey, defaultInterval, videos, onClose, onImport, onSettings, onToast }) {
   const [text, setText] = useState(''), [label, setLabel] = useState(''), [tags, setTags] = useState('')
   const [interval, setIntervalValue] = useState(defaultInterval || 60), [busy, setBusy] = useState(false)
 
@@ -61,15 +61,17 @@ function AddVideoForm({ apiKey, defaultInterval, videos, onClose, onSettings, on
 
   // app markup inside a beUI part opts back into app CSS with .app-scope (see beui-bridge.css)
   return <form className="add-modal sheet app-scope" onSubmit={submit}>
-      <header><div><span className="eyebrow">NEW TRACKS</span><h2>Track YouTube videos</h2></div></header>
+      <header><div><h2>Track YouTube videos</h2></div></header>
 
-      <label>URL OR VIDEO ID, ONE PER LINE (MAX {LIMIT})<textarea autoFocus rows="7" value={text} onChange={event => setText(event.target.value)} placeholder="https://youtu.be/dQw4w9WgXcQ" /></label>
+      <label>Video links or IDs, one per line (up to {LIMIT})<textarea autoFocus rows="7" value={text} onChange={event => setText(event.target.value)} placeholder="https://youtu.be/dQw4w9WgXcQ" /></label>
+
+      {!rows.length && <p className="help mx-4 my-0">Tracking a prediction market? <button type="button" className="link" onClick={onImport}>Import 5050 markets</button></p>}
 
       {rows.length > 0 && <div className="validation-list">{rows.map((row, index) => <div className={row.state} key={`${row.value}-${index}`}>
         <span>{MARK[row.state]}</span><code>{row.videoId || row.value}</code>{NOTE[row.state] && <em>{NOTE[row.state]}</em>}
       </div>)}</div>}
 
-      {ignored > 0 && <p className="inline-warn">Only the first {LIMIT} lines are read — {ignored} more ignored.</p>}
+      {ignored > 0 && <p className="inline-warn">Only the first {LIMIT} lines are read; the other {ignored} were left out.</p>}
 
       <div className="form-grid">
         <Input label="Custom label" value={label} onChange={setLabel} disabled={queued.length > 1} placeholder={queued.length > 1 ? 'Single tracks only' : 'Optional'} />
@@ -77,7 +79,7 @@ function AddVideoForm({ apiKey, defaultInterval, videos, onClose, onSettings, on
       </div>
 
       <div className="field">
-        <span>POLL INTERVAL</span>
+        <span>Poll interval</span>
         <div className="segmented spread" role="group" aria-label="Poll interval">
           {POLL_INTERVALS.map(([value, name]) => <button key={value} type="button" aria-pressed={Number(interval) === value}
             className={Number(interval) === value ? 'active' : ''} onClick={() => setIntervalValue(value)}>{name}</button>)}
@@ -87,7 +89,7 @@ function AddVideoForm({ apiKey, defaultInterval, videos, onClose, onSettings, on
       {!apiKey && <div className="inline-error">API key required. <button type="button" className="link" onClick={onSettings}>Open settings</button></div>}
 
       <footer>
-        <span>{!rows.length ? 'Paste links to begin' : `${queued.length} to track${skipped ? ` · ${skipped} skipped` : ''}`}</span>
+        <span>{!rows.length ? 'Paste links to begin' : `${queued.length} to track${skipped ? `, ${skipped} skipped` : ''}`}</span>
         <button className="primary" disabled={!queued.length || busy}>{busy ? 'Fetching metadata…' : `Track ${queued.length || ''} track${queued.length === 1 ? '' : 's'}`}</button>
       </footer>
     </form>

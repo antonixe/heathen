@@ -6,14 +6,15 @@ import { Sparkline } from '@/components/charts/sparkline'
 import { Collapsible, CollapsibleContent } from '@/components/motion/collapsible'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/motion/dropdown-menu'
 import { db, removeVideo } from '../../db/db.js'
-import { detectBatchFlush, getAllVelocityWindows, getTimeToMilestone } from '../../utils/velocity.js'
+import { detectBatchFlush, getAllVelocityWindows, getTimeToMilestone, hasEnoughHistory } from '../../utils/velocity.js'
 import { getMilestoneProbability } from '../../utils/probability.js'
+import { currentMilestone } from '../../utils/markets.js'
 import { age, metric } from '../../utils/format.js'
 import Ask from '../shared/Ask.jsx'
 import PollBadge from '../shared/PollBadge.jsx'
 
 const SPARK_SAMPLES = 30
-const TREND_COLOR = { up: 'var(--up)', down: 'var(--down)', flat: 'var(--accent)' }
+const TREND_COLOR = { up: 'var(--up)', down: 'var(--down)', flat: 'var(--text-3)' }
 const ITEM = 'h-8 gap-2 text-[12.5px] [&_svg]:size-3.5 [&_svg]:text-(--text-4)'
 
 function RowSparkline({ points, height }) {
@@ -38,7 +39,8 @@ function RowSparkline({ points, height }) {
 
 export default function VideoTile({ video, index, compact = false, onOpen, onCompare, onVitals }) {
   const points = useLiveQuery(() => db.datapoints.where('videoId').equals(video.videoId).sortBy('timestamp'), [video.videoId], [])
-  const milestone = useLiveQuery(() => db.milestones.where('videoId').equals(video.videoId).first(), [video.videoId], null)
+  const milestones = useLiveQuery(() => db.milestones.where('videoId').equals(video.videoId).toArray(), [video.videoId], [])
+  const milestone = currentMilestone(milestones)
   const [expanded, setExpanded] = useState(false), [ask, setAsk] = useState(null)
   const [, tick] = useState(0)
   const menuButtonRef = useRef(null)
@@ -51,8 +53,8 @@ export default function VideoTile({ video, index, compact = false, onOpen, onCom
   // refitted 60x a minute, which is ~30ms a pass once a few days of history have piled up
   const { windows, estimate, probability } = useMemo(() => ({
     windows: getAllVelocityWindows(points),
-    estimate: milestone ? getTimeToMilestone(points, milestone.targetCount, points.at(-1)?.viewCount) : null,
-    probability: milestone?.deadlineTimestamp ? getMilestoneProbability(points, milestone.targetCount, milestone.deadlineTimestamp) : null,
+    estimate: milestone && hasEnoughHistory(points) ? getTimeToMilestone(points, milestone.targetCount, points.at(-1)?.viewCount) : null,
+    probability: milestone?.deadlineTimestamp && hasEnoughHistory(points) ? getMilestoneProbability(points, milestone.targetCount, milestone.deadlineTimestamp) : null,
   }), [points, milestone])
   const state = video.pollState || 'idle'
   const sessionGain = latest && first ? latest.viewCount - first.viewCount : 0
@@ -67,7 +69,7 @@ export default function VideoTile({ video, index, compact = false, onOpen, onCom
     onVitals?.(video.videoId, {
       eta: milestone && !milestone.hitAt ? estimate?.estimatedAt ?? null : null,
       velocity: windows.v30m ?? null,
-      risk: Boolean(probability && !milestone?.hitAt && probability.probability < 0.4),
+      risk: Boolean(probability && !milestone?.hitAt && milestone.deadlineTimestamp > Date.now() && probability.probability < 0.4),
     })
   }, [onVitals, video.videoId, milestone, estimate, windows.v30m, probability])
 
@@ -83,7 +85,7 @@ export default function VideoTile({ video, index, compact = false, onOpen, onCom
       <div className="status-col"><b className="track-rank" aria-hidden="true">{index + 1}</b></div>
       <button className="identity-col" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-controls={detailsId}>
         <span className="track-title">{name}</span>
-        <span className="track-channel">{video.channelName || 'Awaiting metadata'} <i>·</i> <PollBadge state={state} interval={video.pollInterval || 60} /></span>
+        <span className="track-channel">{video.channelName || 'Awaiting metadata'} <PollBadge state={state} interval={video.pollInterval || 60} className="ml-2" /></span>
       </button>
       <div className="spark-col"><RowSparkline points={points} height={compact ? 30 : 40} /></div>
       <button className="count-col" onClick={() => onOpen(video)} aria-label={`Open ${name} details`}>
@@ -113,7 +115,7 @@ export default function VideoTile({ video, index, compact = false, onOpen, onCom
         </DropdownMenu>
       </div>
     </div>
-    {milestone && latest && <div className="milestone-progress"><i style={{ width: `${progress * 100}%` }} /><div><span className="milestone-projection">{probability ? <>Proj <b className={probability.projectedAtDeadline >= milestone.targetCount ? '' : 'short'}>{probability.projectedAtDeadline.toLocaleString()}</b> <i>→ {milestone.targetCount.toLocaleString()}</i></> : <i>Target {milestone.targetCount.toLocaleString()}</i>}</span><span>{probability ? `${Math.round(probability.probability * 100)}%` : 'No deadline'}</span><span>ETA {milestone.hitAt ? 'hit' : estimate?.estimatedAt ? `~${new Date(estimate.estimatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '—'}</span></div></div>}
+    {milestone && latest && <div className="milestone-progress"><i style={{ width: `${progress * 100}%` }} /><div><span className="milestone-projection">{probability ? <>Proj <b className={probability.projectedAtDeadline >= milestone.targetCount ? '' : 'short'}>{probability.projectedAtDeadline.toLocaleString()}</b> <i>→ {milestone.targetCount.toLocaleString()}</i></> : <i>Target {milestone.targetCount.toLocaleString()}</i>}</span><span>{probability ? `${Math.round(probability.probability * 100)}%` : milestone.deadlineTimestamp ? 'Needs 15 min of data' : 'No deadline'}</span><span>ETA {milestone.hitAt ? 'hit' : estimate?.estimatedAt ? `~${new Date(estimate.estimatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '—'}</span></div></div>}
     {/* one dialog per row, kept mounted so it can fold away; `ask` picks its copy */}
     <Ask open={ask !== null} {...(ask === 'label'
       ? { title: 'Track label', confirmLabel: 'Save', input: video.customLabel || video.title || '',
@@ -125,7 +127,7 @@ export default function VideoTile({ video, index, compact = false, onOpen, onCom
     <Collapsible open={expanded} onOpenChange={setExpanded}>
       {/* mt-px: beUI keeps a 1px closed box for smooth projection; this keeps that pixel empty */}
       <CollapsibleContent contentClassName="mt-px border-t border-border bg-(--surface-2) px-5 py-3 max-[700px]:px-3">
-        <div id={detailsId} className="flex flex-wrap justify-end gap-x-4 gap-y-1 font-mono text-[11.5px] text-(--ink-2) tabular-nums max-[700px]:justify-start">
+        <div id={detailsId} className="flex flex-wrap justify-end gap-x-4 gap-y-1 font-mono text-[12px] text-(--ink-2) tabular-nums max-[700px]:justify-start">
           <span>5m {metric(windows.v5m)}</span><span>30m {metric(windows.v30m)}</span><span>1h {metric(windows.v1h)}</span>
           <span>{latest ? age(latest.timestamp) : 'No data'}</span>
           <span>Next {video.nextPollAt ? Math.max(0, Math.ceil((video.nextPollAt - Date.now()) / 1000)) : '—'}s</span>

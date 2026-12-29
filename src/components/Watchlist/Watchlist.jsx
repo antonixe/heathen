@@ -26,12 +26,12 @@ function WatchlistBody({ videos, onClose, onOpen }) {
   videos.forEach(video => { if (video.status in counts) counts[video.status] += 1 })
 
   return <div className="watchlist sheet app-scope">
-    <header><div><span className="eyebrow">LOCAL LIBRARY</span><h2>Watchlist</h2></div><button className="plain close" onClick={onClose} aria-label="Close watchlist">ESC</button></header>
+    <header><div><h2>Watchlist</h2></div><button className="plain close" onClick={onClose} aria-label="Close watchlist">Close</button></header>
     <Tabs value={tab} onValueChange={setTab} variant="segment" className="flex min-h-0 flex-1 flex-col">
       <div className="watch-controls">
         <TabsList aria-label="Watchlist status">
           {STATUSES.map(name => <TabsTrigger key={name} value={name}
-            className="h-[26px] gap-2 px-2.5 font-mono text-[11px] tracking-[0.04em] pointer-coarse:h-11">
+            className="h-[26px] gap-2 px-2.5 font-mono text-[12px] tracking-[0.04em] pointer-coarse:h-11">
             {name.toUpperCase()}<span className="opacity-70 tabular-nums">{counts[name]}</span>
           </TabsTrigger>)}
         </TabsList>
@@ -47,13 +47,13 @@ function WatchlistBody({ videos, onClose, onOpen }) {
               {video.thumbnailUrl ? <img src={video.thumbnailUrl} alt="" /> : <div className="thumb-placeholder" />}
               <button className="row-main" onClick={() => onOpen(video)}>
                 <span className="row-title"><b>{video.customLabel || video.title || video.videoId}</b></span>
-                <span className="row-meta">{video.channelName || 'Awaiting metadata'} <i>·</i> {video.lastViewCount?.toLocaleString() || 'No samples'}</span>
+                <span className="row-meta">{video.channelName || 'Awaiting metadata'}, {video.lastViewCount ? `${video.lastViewCount.toLocaleString()} views` : 'no samples yet'}</span>
                 {video.tags?.length > 0 && <span className="row-tags">{video.tags.map(tag => <i className="badge" key={tag}>{tag}</i>)}</span>}
               </button>
               <PollBadge state={video.pollState || 'idle'} interval={video.pollInterval || 60} className="self-center" />
               <div className="row-actions">
-                <button onClick={() => db.videos.update(video.id, { status: name === 'active' ? 'archived' : 'active' })}>{name === 'active' ? 'ARCHIVE' : 'RESTORE'}</button>
-                <button className="danger-button" onClick={() => setPending(video)}>REMOVE</button>
+                <button onClick={() => db.videos.update(video.id, { status: name === 'active' ? 'archived' : 'active' })}>{name === 'active' ? 'Archive' : 'Restore'}</button>
+                <button className="danger-button" onClick={() => setPending(video)}>Remove</button>
               </div>
             </div>)}
             {!filtered.length && <p className="watch-empty">

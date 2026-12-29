@@ -50,7 +50,7 @@
     :where(:scope:is(button), :scope button) { cursor: pointer; }
     :where(:scope :disabled) { cursor: default; }
     :where(:scope :is(h1, h2, h3, h4, h5, h6)) { font-size: inherit; font-weight: inherit; }
-    :where(:scope :is(ol, ul, menu)) { list-style: none; }
+    :where(:scope:is(ol, ul, menu), :scope :is(ol, ul, menu)) { list-style: none; }
     :where(:scope :is(img, video, canvas)) { display: block; max-width: 100%; height: auto; }
     :where(:scope svg) { display: block; vertical-align: middle; }
     :where(:scope table) { border-collapse: collapse; text-indent: 0; }
@@ -78,7 +78,7 @@
   --accent-foreground: var(--bg);
   --neon: var(--teal);
   --success: var(--green);
-  --warning: var(--amber);
+  --warning: var(--warn);
   --danger: var(--coral);
   --destructive: var(--coral);
   --input: var(--control-border);
@@ -104,7 +104,7 @@
   --radius-2xl: 3px;
   --radius-3xl: 3px;
 
-  --font-sans: "Inter", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
   --color-border: var(--border);

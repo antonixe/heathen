@@ -37,7 +37,7 @@ export default function TopBar({ roster, paused, live, onAdd, onRefresh, canRefr
 
   return <header className="topbar">
     <div className="topbar-inner">
-      <div className="brand"><b>VELOCITY</b></div>
+      <div className="brand"><b>Velocity</b></div>
 
       <div className="vitals">
         {roster.count > 0 && <>
@@ -58,7 +58,7 @@ export default function TopBar({ roster, paused, live, onAdd, onRefresh, canRefr
             return <DockItem key={id} active={hovered === id}>
               <Tooltip side="bottom" asLabel content={<span className="inline-flex items-center gap-2">
                 {/* the tooltip is also the button's name: "Track video, shortcut A" */}
-                {label}<span className="sr-only">, shortcut </span><kbd className="font-mono text-[10px] text-muted-foreground">{shortcut}</kbd>
+                {label}<span className="sr-only">, shortcut </span><kbd className="font-mono text-[12px] text-muted-foreground">{shortcut}</kbd>
               </span>}>
                 <button type="button" onClick={actions[id]} disabled={disabled} aria-keyshortcuts={shortcut}
                   onPointerEnter={event => { if (event.pointerType === 'mouse' && !disabled) setHovered(id) }}
