@@ -55,7 +55,7 @@ const VARIANT_CLASS: Record<AlertVariant, string> = {
   default: "bg-background text-foreground",
   info: "border-(--teal-line) bg-(--teal-tint) text-(--teal)",
   success: "border-(--green-line) bg-(--green-tint) text-(--green)",
-  warning: "border-(--amber-line) bg-(--amber-tint) text-(--amber)",
+  warning: "border-(--warn-line) bg-(--warn-tint) text-(--warn)",
   destructive: "border-(--coral-line) bg-(--coral-tint) text-(--coral)",
 };
 

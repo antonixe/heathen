@@ -13,7 +13,8 @@ export function token(name) {
 }
 
 export const chart = () => ({
-  amber: token('--amber'),
+  views: token('--series-views'),
+  warn: token('--warn'),
   green: token('--green'),
   blue: token('--blue'),
   coral: token('--coral'),

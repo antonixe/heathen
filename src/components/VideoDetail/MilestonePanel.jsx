@@ -16,7 +16,7 @@ export default function MilestonePanel({ videoId, points, milestones, focusAdd =
     await db.milestones.add({ videoId, targetCount: count, deadlineTimestamp: deadline ? new Date(deadline).getTime() : null, label: '', hitAt: null, createdAt: Date.now() })
     setTarget(''); setDeadline('')
   }
-  return <section className="detail-section milestone-section"><h3>MILESTONES</h3><div className="milestone-list">{milestones.map(item => {
+  return <section className="detail-section milestone-section"><h3>Milestones</h3><div className="milestone-list">{milestones.map(item => {
     const probability = item.deadlineTimestamp ? getMilestoneProbability(points, item.targetCount, item.deadlineTimestamp) : null
     const eta = getTimeToMilestone(points, item.targetCount, points.at(-1)?.viewCount)
     return <article className={item.hitAt ? 'is-hit' : ''} key={item.id}><div><b>{item.targetCount.toLocaleString()}</b><span>{item.deadlineTimestamp ? `Deadline ${new Date(item.deadlineTimestamp).toLocaleString()}` : 'No deadline'}</span></div>{probability && <div className="milestone-projection"><span>Projected at deadline</span><b className={probability.projectedAtDeadline >= item.targetCount ? '' : 'short'}>{probability.projectedAtDeadline.toLocaleString()} <i>{compact(probability.projectedRange.low)}–{compact(probability.projectedRange.high)}</i></b></div>}<div className="milestone-meta">{probability && <ProbabilityBadge {...probability} />}<span className="milestone-eta">{item.hitAt ? `Hit ${new Date(item.hitAt).toLocaleString()}` : eta ? `ETA ${new Date(eta.estimatedAt).toLocaleString()}` : 'No ETA'}</span><button className="plain" onClick={() => db.milestones.delete(item.id)} aria-label="Remove milestone">×</button></div></article>

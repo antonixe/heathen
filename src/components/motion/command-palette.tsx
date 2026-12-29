@@ -1,4 +1,5 @@
 "use client";
+// Velocity: small text raised from 11px to a 12px floor (nothing people read sits under 12px).
 // beui.dev/components/blocks/command-palette
 
 import { observeElementRect, useVirtualizer } from "@tanstack/react-virtual";
@@ -134,7 +135,7 @@ type Entry =
   | { kind: "row"; key: string; item: CommandItem; index: number; size: number };
 
 const KEY =
-  "inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border px-1 font-sans text-[11px] text-muted-foreground";
+  "inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border px-1 font-sans text-[12px] text-muted-foreground";
 
 export function CommandPalette({
   items,

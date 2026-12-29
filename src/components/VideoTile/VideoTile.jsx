@@ -13,7 +13,7 @@ import Ask from '../shared/Ask.jsx'
 import PollBadge from '../shared/PollBadge.jsx'
 
 const SPARK_SAMPLES = 30
-const TREND_COLOR = { up: 'var(--up)', down: 'var(--down)', flat: 'var(--accent)' }
+const TREND_COLOR = { up: 'var(--up)', down: 'var(--down)', flat: 'var(--text-3)' }
 const ITEM = 'h-8 gap-2 text-[12.5px] [&_svg]:size-3.5 [&_svg]:text-(--text-4)'
 
 function RowSparkline({ points, height }) {
@@ -83,7 +83,7 @@ export default function VideoTile({ video, index, compact = false, onOpen, onCom
       <div className="status-col"><b className="track-rank" aria-hidden="true">{index + 1}</b></div>
       <button className="identity-col" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-controls={detailsId}>
         <span className="track-title">{name}</span>
-        <span className="track-channel">{video.channelName || 'Awaiting metadata'} <i>·</i> <PollBadge state={state} interval={video.pollInterval || 60} /></span>
+        <span className="track-channel">{video.channelName || 'Awaiting metadata'} <PollBadge state={state} interval={video.pollInterval || 60} className="ml-2" /></span>
       </button>
       <div className="spark-col"><RowSparkline points={points} height={compact ? 30 : 40} /></div>
       <button className="count-col" onClick={() => onOpen(video)} aria-label={`Open ${name} details`}>
@@ -125,7 +125,7 @@ export default function VideoTile({ video, index, compact = false, onOpen, onCom
     <Collapsible open={expanded} onOpenChange={setExpanded}>
       {/* mt-px: beUI keeps a 1px closed box for smooth projection; this keeps that pixel empty */}
       <CollapsibleContent contentClassName="mt-px border-t border-border bg-(--surface-2) px-5 py-3 max-[700px]:px-3">
-        <div id={detailsId} className="flex flex-wrap justify-end gap-x-4 gap-y-1 font-mono text-[11.5px] text-(--ink-2) tabular-nums max-[700px]:justify-start">
+        <div id={detailsId} className="flex flex-wrap justify-end gap-x-4 gap-y-1 font-mono text-[12px] text-(--ink-2) tabular-nums max-[700px]:justify-start">
           <span>5m {metric(windows.v5m)}</span><span>30m {metric(windows.v30m)}</span><span>1h {metric(windows.v1h)}</span>
           <span>{latest ? age(latest.timestamp) : 'No data'}</span>
           <span>Next {video.nextPollAt ? Math.max(0, Math.ceil((video.nextPollAt - Date.now()) / 1000)) : '—'}s</span>

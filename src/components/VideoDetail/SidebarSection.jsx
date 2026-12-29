@@ -21,7 +21,7 @@ export default function SidebarSection({ id, title, defaultOpen = true, meta, cl
     <Collapsible open={open} onOpenChange={change}>
       <header className="app-scope">
         <h3>
-          <CollapsibleTrigger className="-mx-1 flex min-h-7 [font-size:inherit] [line-height:inherit] uppercase items-center gap-1.5 rounded-[2px] px-1 text-left outline-none hover:text-(--text-2) focus-visible:ring-1 focus-visible:ring-(--teal-line) pointer-coarse:min-h-11">
+          <CollapsibleTrigger className="-mx-1 flex min-h-7 [font-size:inherit] [line-height:inherit] items-center gap-1.5 rounded-[2px] px-1 text-left outline-none hover:text-(--text-2) focus-visible:ring-1 focus-visible:ring-(--teal-line) pointer-coarse:min-h-11">
             {title}
             <CollapsibleIndicator className="ml-0 text-(--text-4) [&_svg]:size-3.5"><ChevronDown /></CollapsibleIndicator>
           </CollapsibleTrigger>

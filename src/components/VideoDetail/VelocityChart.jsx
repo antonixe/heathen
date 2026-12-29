@@ -63,7 +63,7 @@ export default function VelocityChart({ points, notes, milestones }) {
   }
 
   const c = chart()
-  const axisTick = { fill: c.label, fontSize: 10, fontFamily: 'IBM Plex Mono' }
+  const axisTick = { fill: c.label, fontSize: 12, fontFamily: 'IBM Plex Mono' }
 
   return <section className="chart-section" aria-label="Velocity chart"><header><span className="section-label">Velocity chart</span><div className="chart-controls">
     {zoomRange && <button className="chart-reset" onClick={resetZoom}>Reset zoom</button>}
@@ -71,35 +71,29 @@ export default function VelocityChart({ points, notes, milestones }) {
     <Tabs value={mode} onValueChange={setMode} variant="segment">
       <TabsList aria-label="Chart series">
         {MODES.map(([value, label]) => <TabsTrigger key={value} value={value} id={`chart-tab-${value}`} aria-controls={PANEL}
-          className="h-[26px] px-2.5 text-[11.5px] pointer-coarse:h-11">{label}</TabsTrigger>)}
+          className="h-[26px] px-2.5 text-[12px] pointer-coarse:h-11">{label}</TabsTrigger>)}
       </TabsList>
     </Tabs>
     <Switch checked={showProjections} onCheckedChange={setShowProjections} label="Projections"
-      className="gap-2 [&_label]:font-mono [&_label]:text-[10px] [&_label]:uppercase [&_label]:tracking-[0.06em] [&_label]:text-(--text-3)" />
-  </div></header><div className="chart-legend"><span><i className="swatch line amber" />Views</span><span><i className="swatch line green" />Velocity</span>{showProjections && <span><i className="swatch line amber dashed" />Projected</span>}<span className="chart-key-help">Tab to plot; arrows inspect</span></div><div className="chart-wrap" id={PANEL} role="tabpanel" aria-labelledby={`chart-tab-${mode}`}>{data.length < 2 ? <div className="chart-empty">At least two samples are needed.</div> : <ResponsiveContainer width="100%" height="100%"><ComposedChart accessibilityLayer desc="Focus the chart and use left and right arrow keys to inspect samples. Drag to select a time range; double-click to reset zoom." data={data} margin={{ top: 12, right: 18, bottom: 10, left: 4 }} onMouseDown={handleMouseDown} onMouseMove={handleMouseMove} onMouseUp={handleMouseUp} onDoubleClick={resetZoom}>
-    <defs>
-      <linearGradient id="viewsFill" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor={c.amber} stopOpacity={0.16} />
-        <stop offset="100%" stopColor={c.amber} stopOpacity={0} />
-      </linearGradient>
-    </defs>
+      className="gap-2 [&_label]:text-[12px] [&_label]:text-(--text-3)" />
+  </div></header><div className="chart-legend"><span><i className="swatch line views" />Views</span><span><i className="swatch line green" />Velocity</span>{showProjections && <span><i className="swatch line dashed" />Projected</span>}<span className="chart-key-help">Tab to plot; arrows inspect</span></div><div className="chart-wrap" id={PANEL} role="tabpanel" aria-labelledby={`chart-tab-${mode}`}>{data.length < 2 ? <div className="chart-empty">At least two samples are needed.</div> : <ResponsiveContainer width="100%" height="100%"><ComposedChart accessibilityLayer desc="Focus the chart and use left and right arrow keys to inspect samples. Drag to select a time range; double-click to reset zoom." data={data} margin={{ top: 12, right: 18, bottom: 10, left: 4 }} onMouseDown={handleMouseDown} onMouseMove={handleMouseMove} onMouseUp={handleMouseUp} onDoubleClick={resetZoom}>
     <CartesianGrid stroke={c.grid} strokeDasharray="0" vertical={false} />
     <XAxis dataKey="timestamp" type="number" domain={xDomain} allowDataOverflow minTickGap={45} axisLine={false} tickLine={false} tickFormatter={formatTime} tick={axisTick} />
     <YAxis yAxisId="views" hide={mode === 'velocity' && !showProjections} width={64} axisLine={false} tickLine={false} tickFormatter={compact} tick={axisTick} />
     <YAxis yAxisId="velocity" orientation="right" hide={mode === 'views'} width={48} axisLine={false} tickLine={false} tick={axisTick} />
-    <Tooltip labelFormatter={formatTime} contentStyle={{ background: c.panel, border: `1px solid ${c.border}`, borderRadius: 2, fontFamily: 'IBM Plex Mono', fontSize: 11.5, boxShadow: 'none' }} labelStyle={{ color: c.text }} />
-    {showProjections && projectionData.slice(1).map((point, index) => { const previous = projectionData[index]; return <ReferenceArea key={point.timestamp} yAxisId="views" x1={previous.timestamp} x2={point.timestamp} y1={Math.min(previous.low, point.low)} y2={Math.max(previous.high, point.high)} fill={c.amber} fillOpacity={0.08} strokeOpacity={0} /> })}
-    {/* primary series: 2px amber line over a .16 -> 0 vertical gradient */}
-    {mode !== 'velocity' && <Area yAxisId="views" type="monotone" dataKey="viewCount" stroke={c.amber} strokeWidth={2} fill="url(#viewsFill)" dot={false} activeDot={{ r: 3, fill: c.panel, stroke: c.amber }} isAnimationActive={false} />}
+    <Tooltip labelFormatter={formatTime} contentStyle={{ background: c.panel, border: `1px solid ${c.border}`, borderRadius: 2, fontFamily: 'IBM Plex Mono', fontSize: 12.5, boxShadow: 'none' }} labelStyle={{ color: c.text }} />
+    {showProjections && projectionData.slice(1).map((point, index) => { const previous = projectionData[index]; return <ReferenceArea key={point.timestamp} yAxisId="views" x1={previous.timestamp} x2={point.timestamp} y1={Math.min(previous.low, point.low)} y2={Math.max(previous.high, point.high)} fill={c.views} fillOpacity={0.08} strokeOpacity={0} /> })}
+    {/* primary series: 2px line over a flat .08 fill */}
+    {mode !== 'velocity' && <Area yAxisId="views" type="monotone" dataKey="viewCount" stroke={c.views} strokeWidth={2} fill={c.views} fillOpacity={0.08} dot={false} activeDot={{ r: 3, fill: c.panel, stroke: c.views }} isAnimationActive={false} />}
     {mode !== 'views' && <Line yAxisId="velocity" type="monotone" dataKey="velocityPerMin" stroke={c.green} strokeWidth={1.5} strokeOpacity={0.9} dot={<BatchDot />} activeDot={{ r: 3, fill: c.panel, stroke: c.green }} isAnimationActive={false} />}
-    {showProjections && <Line yAxisId="views" type="monotone" dataKey="projected" stroke={c.amber} strokeOpacity={0.55} strokeWidth={2} strokeDasharray="4 4" dot={false} connectNulls isAnimationActive={false} />}
+    {showProjections && <Line yAxisId="views" type="monotone" dataKey="projected" stroke={c.views} strokeOpacity={0.55} strokeWidth={2} strokeDasharray="4 4" dot={false} connectNulls isAnimationActive={false} />}
     {/* vertical lines still need a yAxisId once two y-axes exist, or recharts throws on render */}
     {notes.map(note => <ReferenceLine key={note.id} yAxisId="views" x={note.timestamp} stroke={c.label} strokeOpacity={0.5} strokeDasharray="2 3" />)}
-    {milestones.map(item => <ReferenceLine key={item.id} yAxisId="views" y={item.targetCount} stroke={c.amber} strokeOpacity={0.55} strokeDasharray="6 4" />)}
+    {milestones.map(item => <ReferenceLine key={item.id} yAxisId="views" y={item.targetCount} stroke={c.views} strokeOpacity={0.55} strokeDasharray="6 4" />)}
     {/* different offsets keep these two off each other: being on track puts the ETA right beside
         the deadline, which is exactly when both labels wanted the same spot */}
-    {showProjections && activeMilestone && <ReferenceLine yAxisId="views" x={activeMilestone.deadlineTimestamp} stroke={c.amber} strokeOpacity={0.55} strokeDasharray="4 4" label={{ value: 'Deadline', fill: c.amber, fontFamily: 'IBM Plex Mono', fontSize: 10, position: 'insideTop', offset: 6 }} />}
-    {showProjections && milestoneProjection?.estimatedHitTime && <ReferenceLine yAxisId="views" x={milestoneProjection.estimatedHitTime} stroke={c.green} strokeDasharray="4 4" label={{ value: `ETA ~${formatTime(milestoneProjection.estimatedHitTime)}`, fill: c.green, fontFamily: 'IBM Plex Mono', fontSize: 10, position: 'insideTop', offset: 26 }} />}
-    {selectionStart !== null && selectionEnd !== null && <ReferenceArea yAxisId="views" x1={selectionStart} x2={selectionEnd} fill={c.amber} fillOpacity={0.14} stroke={c.amber} strokeOpacity={0.5} />}
+    {showProjections && activeMilestone && <ReferenceLine yAxisId="views" x={activeMilestone.deadlineTimestamp} stroke={c.views} strokeOpacity={0.55} strokeDasharray="4 4" label={{ value: 'Deadline', fill: c.views, fontFamily: 'IBM Plex Mono', fontSize: 12, position: 'insideTop', offset: 6 }} />}
+    {showProjections && milestoneProjection?.estimatedHitTime && <ReferenceLine yAxisId="views" x={milestoneProjection.estimatedHitTime} stroke={c.green} strokeDasharray="4 4" label={{ value: `ETA ~${formatTime(milestoneProjection.estimatedHitTime)}`, fill: c.green, fontFamily: 'IBM Plex Mono', fontSize: 12, position: 'insideTop', offset: 26 }} />}
+    {selectionStart !== null && selectionEnd !== null && <ReferenceArea yAxisId="views" x1={selectionStart} x2={selectionEnd} fill={c.views} fillOpacity={0.14} stroke={c.views} strokeOpacity={0.5} />}
   </ComposedChart></ResponsiveContainer>}</div></section>
 }

@@ -29,7 +29,7 @@ function SystemBanner({ variant, title, children, action, onAction }) {
     contentClassName="items-center gap-3 max-[600px]:flex-wrap">
     <AlertIcon className="mt-0" />
     <AlertContent className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4 gap-y-0.5 space-y-0">
-      <AlertTitle className="font-mono text-[11.5px] font-medium tracking-[0.04em]">{title}</AlertTitle>
+      <AlertTitle className="text-[13px] font-medium">{title}</AlertTitle>
       <AlertDescription className="text-[12.8px] text-(--ink-2)">{children}</AlertDescription>
     </AlertContent>
     <button type="button" onClick={onAction} className="h-7 pointer-coarse:h-11 shrink-0 rounded-sm border border-(--border-strong) bg-(--control-bg) px-2.5 text-[12.5px] font-medium text-(--text-2) transition-colors hover:bg-(--control-hover) hover:text-foreground focus-visible:outline-1 focus-visible:outline-(--teal-line)">{action}</button>
@@ -111,7 +111,7 @@ export default function App() {
     ...videos.map(video => ({
       id: `open-${video.id}`, label: trackName(video), group: 'Tracks', icon: Activity,
       keywords: [video.channelName, video.videoId, ...(video.tags || [])].filter(Boolean),
-      badge: video.status === 'archived' ? <span className="font-mono text-[10px] tracking-[0.08em] text-(--text-4)">ARCHIVED</span> : undefined,
+      badge: video.status === 'archived' ? <span className="font-mono text-[12px] text-(--text-4)">Archived</span> : undefined,
       onSelect: () => openDetail(video),
     })),
     ...active.map(video => {
@@ -133,10 +133,10 @@ export default function App() {
     <TopBar roster={roster} paused={settings.pollingPaused} live={Boolean(settings.apiKey)}
       onAdd={() => setAddOpen(true)} onRefresh={refresh} canRefresh={canRefresh}
       onWatchlist={() => setWatchOpen(true)} onSettings={() => setSettingsOpen(true)} />
-    <div className="dashboard-shortcut"><span>ANALYST WORKSPACE</span><button type="button" className="palette-trigger" onClick={() => setPaletteOpen(true)} aria-haspopup="dialog"><span>Search actions</span><kbd>CTRL/CMD K</kbd></button></div>
-    {!settings.apiKey && <SystemBanner variant="destructive" title="API KEY MISSING" action="Open settings" onAction={() => setSettingsOpen(true)}>
+    <div className="dashboard-shortcut"><button type="button" className="palette-trigger" onClick={() => setPaletteOpen(true)} aria-haspopup="dialog"><span>Search actions</span><kbd>Ctrl/Cmd K</kbd></button></div>
+    {!settings.apiKey && <SystemBanner variant="destructive" title="No API key" action="Open settings" onAction={() => setSettingsOpen(true)}>
       Polling is stopped until a YouTube Data API key is saved.</SystemBanner>}
-    {settings.pollingPaused && <SystemBanner variant="warning" title="POLLING PAUSED" action="Resume" onAction={() => setSetting('pollingPaused', false)}>
+    {settings.pollingPaused && <SystemBanner variant="warning" title="Polling paused" action="Resume" onAction={() => setSetting('pollingPaused', false)}>
       All worker timers are stopped.</SystemBanner>}
     <Dashboard videos={active} vitals={vitals} onVitals={reportVitals} onAdd={() => setAddOpen(true)} onOpen={openDetail} onCompare={setCompareVideo} />
     <AddVideoModal open={addOpen} apiKey={settings.apiKey} defaultInterval={settings.defaultPollInterval} videos={videos} onClose={() => setAddOpen(false)} onSettings={() => { setAddOpen(false); setSettingsOpen(true) }} onToast={toast} />

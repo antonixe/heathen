@@ -10,7 +10,7 @@ const LIMIT = 500
 const timeOf = ts => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 const dayOf = ts => new Date(ts).toLocaleDateString([], { weekday: 'short', day: '2-digit', month: 'short' })
 const signed = value => value === null || value === undefined ? '—' : `${value >= 0 ? '+' : ''}${value.toLocaleString()}`
-const HEAD = 'font-mono text-[9.5px] uppercase tracking-[0.16em] text-(--text-4)'
+const HEAD = 'text-[12px] font-medium text-(--text-3)'
 const CELL = 'font-mono text-[12px] tabular-nums'
 
 const COLUMNS = [
@@ -23,7 +23,7 @@ const COLUMNS = [
   { key: 'velocityPerMin', header: <span className={HEAD}>V/min</span>, sortable: true, align: 'right', sortValue: row => row.velocityPerMin ?? -Infinity,
     cell: row => <span className={`${CELL} ${row.batch ? 'text-(--batch)' : 'text-(--text-3)'}`}>{row.velocityPerMin?.toFixed(1) ?? '—'}</span> },
   { key: 'batch', header: <span className={HEAD}>Flag</span>, width: '96px', sortable: true, sortValue: row => (row.batch ? 1 : 0),
-    cell: row => row.batch ? <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-(--batch)">Batch</span> : null },
+    cell: row => row.batch ? <span className="font-mono text-[12px] text-(--batch)">Batch</span> : null },
 ]
 
 export default function SessionLog({ video, points, notes }) {
@@ -35,12 +35,12 @@ export default function SessionLog({ video, points, notes }) {
   const allRows = useMemo(() => expanded ? points.map((point, index) => ({ ...point, batch: flagged.has(index) })).reverse() : [], [expanded, points, flagged])
   const exportCsv = () => downloadFile(`${video.videoId}.csv`, videoToCsv(points, notes), 'text/csv')
 
-  return <SidebarSection id="log" title="LOG" className="session-section"
+  return <SidebarSection id="log" title="Log" className="session-section"
     meta={<><span>{points.length.toLocaleString()} samples</span>
       <button className="plain" onClick={() => setExpanded(true)} aria-label="Expand log" aria-haspopup="dialog">⤢</button></>}>
     <div className="table-scroll">
       <table>
-        <thead><tr><th>TIME</th><th>VIEWS</th><th>V/MIN</th></tr></thead>
+        <thead><tr><th>Time</th><th>Views</th><th>Views/min</th></tr></thead>
         <tbody>{rows.map((point, i) => {
           const index = points.length - 1 - i
           const day = dayOf(point.timestamp)
@@ -48,7 +48,7 @@ export default function SessionLog({ video, points, notes }) {
           return <Fragment key={point.id || point.timestamp}>
             {newDay && <tr className="log-day"><td colSpan={3}>{day}</td></tr>}
             <tr className={flagged.has(index) ? 'is-batch' : ''}
-              title={`${signed(point.delta)} views${flagged.has(index) ? ' · batch flush' : ''}`}>
+              title={`${signed(point.delta)} views${flagged.has(index) ? ', batch flush' : ''}`}>
               <td>{timeOf(point.timestamp)}</td>
               <td>{point.viewCount.toLocaleString()}</td>
               <td>{point.velocityPerMin?.toFixed(1) ?? '—'}</td>
@@ -69,7 +69,7 @@ export default function SessionLog({ video, points, notes }) {
           </header>
           <Table data={allRows} columns={COLUMNS} getRowId={row => String(row.id ?? row.timestamp)}
             rowHeight={34} height={Math.max(240, Math.min(560, (typeof window === 'undefined' ? 800 : window.innerHeight) - 220))}
-            emptyState={<span className="font-mono text-[11px] text-(--text-4)">No samples yet.</span>}
+            emptyState={<span className="font-mono text-[12px] text-(--text-4)">No samples yet.</span>}
             labels={{ empty: 'No samples yet.' }}
             className="rounded-none border-x-0 bg-(--surface-2) text-[12px]" />
           <footer>

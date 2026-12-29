@@ -78,7 +78,7 @@
   --accent-foreground: var(--bg);
   --neon: var(--teal);
   --success: var(--green);
-  --warning: var(--amber);
+  --warning: var(--warn);
   --danger: var(--coral);
   --destructive: var(--coral);
   --input: var(--control-border);
@@ -104,7 +104,7 @@
   --radius-2xl: 3px;
   --radius-3xl: 3px;
 
-  --font-sans: "Inter", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
   --color-border: var(--border);

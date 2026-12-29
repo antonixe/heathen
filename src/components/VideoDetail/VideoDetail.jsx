@@ -14,7 +14,7 @@ function StatSpark({ data, labels, label, color, format }) {
   if (data.filter(value => value !== null && value !== undefined).length < 2) return <div className="stat-spark" aria-hidden="true" />
   return <div className="stat-spark">
     <Sparkline data={data} labels={labels} label={label} color={color} height={28} strokeWidth={1.25}
-      variant="area" interactive readout="inspect" formatValue={format} className="w-full" />
+      variant="line" interactive readout="inspect" formatValue={format} className="w-full" />
   </div>
 }
 // null when there is no usable baseline, so a first-ever reading never renders as "+100%"
@@ -94,7 +94,7 @@ export default function VideoDetail({ video, initialFocus, onClose }) {
         <button className="detail-back" onClick={onClose} aria-label="Back to dashboard">←</button>
         <div className="detail-title">
           <h1>{video.customLabel || video.title}</h1>
-          <p><PollBadge state={video.pollState || 'idle'} interval={video.pollInterval || 60} />{video.channelName || 'Awaiting metadata'} <i>·</i> <code>{video.videoId}</code></p>
+          <p><PollBadge state={video.pollState || 'idle'} interval={video.pollInterval || 60} />{video.channelName || 'Awaiting metadata'} <code>{video.videoId}</code></p>
         </div>
       </div>
       <div className="detail-actions">
@@ -116,13 +116,13 @@ export default function VideoDetail({ video, initialFocus, onClose }) {
       <article className="stat-card">
         <header><i className="stat-icon views">▦</i>Views</header>
         <b className="stat-value">{latest ? <NumberTicker value={latest.viewCount} locale startOnView={false} /> : '—'}</b>
-        <StatSpark data={sparks.views} labels={sparks.times} label={`Views, last ${sparks.views.length} samples`} color="var(--amber)"
+        <StatSpark data={sparks.views} labels={sparks.times} label={`Views, last ${sparks.views.length} samples`} color="var(--series-views)"
           format={value => Math.round(value).toLocaleString()} />
         <footer className="stat-foot"><span>{latest ? age(latest.timestamp) : video.errorMessage || 'Awaiting first sample'}</span></footer>
       </article>
 
       <article className="stat-card">
-        <header><i className="stat-icon rate">⇗</i>Velocity · 30m</header>
+        <header><i className="stat-icon rate">⇗</i>Velocity, 30 min</header>
         <b className="stat-value">{metric(windows.v30m)}<small> v/min</small></b>
         <StatSpark data={sparks.velocity} labels={sparks.times} label={`Velocity per minute, last ${sparks.velocity.length} samples`} color="var(--green)"
           format={value => `${metric(value)} v/min`} />
@@ -134,7 +134,7 @@ export default function VideoDetail({ video, initialFocus, onClose }) {
       <article className="stat-card">
         <header><i className="stat-icon day">◷</i>Last 24h</header>
         <b className="stat-value">{trend.day === null || trend.day === undefined ? '—' : `+${Math.round(trend.day).toLocaleString()}`}</b>
-        <StatSpark data={sparks.hourly} labels={sparks.hourLabels} label="Views gained per hour, last 24 hours" color="var(--teal)"
+        <StatSpark data={sparks.hourly} labels={sparks.hourLabels} label="Views gained per hour, last 24 hours" color="var(--blue)"
           format={value => `+${Math.round(value).toLocaleString()}`} />
         <footer className="stat-foot">
           <Delta ratio={change(trend.day, trend.dayPrev)} baseline={trend.dayPrev ? Math.round(trend.dayPrev).toLocaleString() : null} />
@@ -159,7 +159,7 @@ export default function VideoDetail({ video, initialFocus, onClose }) {
         <NotesLog videoId={video.videoId} notes={notes} />
         <SessionLog video={video} points={points} notes={notes} />
         {/* configuration last: you open a track to read it far more often than to re-tag it */}
-        <SidebarSection id="track-settings" title="TRACK SETTINGS" defaultOpen={false} className="metadata-section">
+        <SidebarSection id="track-settings" title="Track settings" defaultOpen={false} className="metadata-section">
           {/* saved on blur or Enter, so a half-typed label never lands mid-edit */}
           <div className="grid gap-4">
             <Input label="Custom label" defaultValue={video.customLabel || ''} onKeyDown={event => event.key === 'Enter' && event.currentTarget.blur()}
@@ -168,7 +168,7 @@ export default function VideoDetail({ video, initialFocus, onClose }) {
               onBlur={event => db.videos.update(video.id, { tags: event.target.value.split(',').map(value => value.trim()).filter(Boolean) })} />
           </div>
           <div className="field">
-            <span>POLL INTERVAL</span>
+            <span>Poll interval</span>
             <div className="segmented spread" role="group" aria-label="Poll interval">
               {POLL_INTERVALS.map(([value, name]) => <button key={value} type="button" aria-pressed={Number(video.pollInterval) === value}
                 className={Number(video.pollInterval) === value ? 'active' : ''} onClick={() => db.videos.update(video.id, { pollInterval: value })}>{name}</button>)}
